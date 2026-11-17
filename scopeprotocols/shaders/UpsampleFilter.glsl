@@ -54,13 +54,46 @@ layout(std430, push_constant) uniform constants
 
 layout(local_size_x=64, local_size_y=1, local_size_z=1) in;
 
+#define M_PI 3.1415926535
+
+float sinc(float x, float width)
+{
+	float xi = x - width/2;
+
+	if(abs(xi) < 1e-7)
+		return 1.0f;
+	else
+	{
+		float px = M_PI*xi;
+		return sin(px) / px;
+	}
+}
+
+float blackman(float x, float width, float inverse_width)
+{
+	if(x > width)
+		return 0;
+	return 0.42 - 0.5*cos(2 * M_PI * x * inverse_width) + 0.08 * cos(4 * M_PI * x * inverse_width);
+}
+
 shared float s_kernel[128];
 
 void main()
 {
+	float inverse_upsample_factor = 1.0f / upsample_factor;
+	float frac_kernel = kernel * inverse_upsample_factor;
+	float inverse_width = upsample_factor * 1.0f / kernel;
+
 	//Fetch the filter kernel into shared memory at the start of the shader to save memory bandwidth performance
 	for(uint j=gl_LocalInvocationID.x; j < kernel; j += gl_WorkGroupSize.x)
+	{
+		/*float frac = j * inverse_upsample_factor;
+		float coeff = sinc(frac, frac_kernel) * blackman(frac, frac_kernel, inverse_width);
+		s_kernel[j] = coeff;
+		*/
+
 		s_kernel[j] = fkernel[j];
+	}
 	barrier();
 
 	//Output bounds check only after shared memory cache is hot
