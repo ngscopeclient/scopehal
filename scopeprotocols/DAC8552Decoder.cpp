@@ -38,6 +38,8 @@ DAC8552Decoder::DAC8552Decoder(const string& color)
 	: Filter(color, CAT_MISC)
 {
 	AddProtocolStream("data");
+	AddStream(Unit(Unit::UNIT_VOLTS), "dacA", Stream::STREAM_TYPE_ANALOG);
+	AddStream(Unit(Unit::UNIT_VOLTS), "dacB", Stream::STREAM_TYPE_ANALOG);
 	CreateInput<InputConstraintWaveformType<SPIWaveform>>("spi");
 }
 
@@ -93,6 +95,29 @@ void DAC8552Decoder::Refresh(
 	cap->m_startTimestamp = din->m_startTimestamp;
 	cap->m_startFemtoseconds = din->m_startFemtoseconds;
 	cap->PrepareForCpuAccess();
+
+	double t = GetTime();
+	int64_t fs = (t - floor(t)) * FS_PER_SECOND;
+	// Each DAC has an internal buffer, that only gets output on command
+	uint16_t dacOutputBuf[2];
+	SparseAnalogWaveform* outputs[2];
+	for(int i=0; i<2; i++) {
+		outputs[i] = new SparseAnalogWaveform();
+		outputs[i]->m_timescale = 1;
+		outputs[i]->m_triggerPhase = 0;
+		outputs[i]->m_startTimestamp = floor(t);
+		outputs[i]->m_startFemtoseconds = fs;
+		outputs[i]->m_flags = 0;
+		outputs[i]->PrepareForCpuAccess();
+
+		// Zero each DAC as startup behavior
+		outputs[i]->m_offsets.push_back(0);
+		// Durations must be set on the next sample
+		outputs[i]->m_durations.push_back(0);
+		// Set to 0V
+		outputs[i]->m_samples.push_back(0);
+	}
+
 	din->PrepareForCpuAccess();
 	DAC8552Symbol samp;
 	int state = 0;
@@ -131,6 +156,25 @@ void DAC8552Decoder::Refresh(
 					cap->m_offsets.push_back(offset);
 					cap->m_durations.push_back(din->m_offsets[i] + din->m_durations[i] - offset);
 					cap->m_samples.push_back(samp);
+
+					// Update DAC buffer
+					dacOutputBuf[samp.bfrSelect() ? 1 : 0] = samp.m_value;
+
+					// Output any value if committed
+					for(int ch=0; ch<2; ch++) {
+						bool shouldOutput = (ch == 0) ? samp.loadA() : samp.loadB();
+						if(shouldOutput) {
+							// Zero each DAC as startup behavior
+							outputs[ch]->m_offsets.push_back(din->m_offsets[i]);
+							// Durations must be set on the next sample
+							outputs[ch]->m_durations.push_back(0);
+							// Set to value in range from 0-1
+							float v = static_cast<float>(dacOutputBuf[ch]) / 65535.0f;
+							outputs[ch]->m_samples.push_back(v);
+							// Update previous samples duration
+							outputs[ch]->m_durations[outputs[ch]->m_durations.size() - 2] = outputs[ch]->m_offsets[outputs[ch]->m_offsets.size()-1] - outputs[ch]->m_offsets[outputs[ch]->m_offsets.size() - 2];
+						}
+					}
 					state = 4;
 				} else
 					state = 0;
@@ -144,4 +188,9 @@ void DAC8552Decoder::Refresh(
 	cap->MarkSamplesModifiedFromCpu();
 	cap->MarkTimestampsModifiedFromCpu();
 	SetData(cap, 0);
+	for(int i=0; i<2; i++) {
+		outputs[i]->MarkSamplesModifiedFromCpu();
+		outputs[i]->MarkTimestampsModifiedFromCpu();
+		SetData(outputs[i], i+1);
+	}
 }
