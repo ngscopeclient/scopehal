@@ -107,3 +107,64 @@ string SipeedLA::GetDriverNameInternal()
 {
 	return "sipeed_la";
 }
+
+void SipeedLA::Start()
+{
+	this->m_running = true;
+}
+void SipeedLA::Stop()
+{
+	this->m_running = false;
+}
+bool SipeedLA::IsTriggerArmed()
+{
+	return this->m_running;
+}
+Oscilloscope::TriggerMode SipeedLA::PollTrigger()
+{
+	return this->m_running ? TRIGGER_MODE_TRIGGERED : TRIGGER_MODE_STOP;
+}
+
+bool SipeedLA::AcquireData()
+{
+	ChannelsDownloadStarted();
+	std::vector<uint8_t> buf(64*1024);
+	const uint16_t mhz = 20;
+	uint8_t cmd[4] = {static_cast<uint8_t>(mhz), static_cast<uint8_t>(mhz >> 8), 8, 0};
+	if(libusb_control_transfer(this->usbDev,
+				LIBUSB_REQUEST_TYPE_VENDOR | LIBUSB_ENDPOINT_OUT, 0xB1, 0, 0, cmd, 4, 500) != 4) {
+		cerr << "Sipeed failed to send ctrl data\n";
+		return false;
+	}
+
+	int gotBytes;
+	int rc = libusb_bulk_transfer(this->usbDev, 0x81, buf.data(), buf.size(), &gotBytes, 1000);
+	if(rc != 0) {
+		cerr << "Sipeed Error: Read got rc=" << rc << "\n";
+		return false;
+	}
+	cout << "TODO: drain stream\n";
+
+	m_pendingWaveformsMutex.lock();
+	SequenceSet s;
+	for(int ch=0; ch<8; ch++) {
+		auto cap = new UniformDigitalWaveform;
+		cap->m_timescale = FS_PER_SECOND / (mhz * 1000000LL);
+		cap->m_triggerPhase = 0;
+		cap->m_startTimestamp = time(nullptr);
+		cap->m_startFemtoseconds = 0;
+		cap->PrepareForCpuAccess();
+		cap->Resize(gotBytes);
+
+		for(int i = 0; i < gotBytes; i++)
+			cap->m_samples[i] = (buf[i] >> ch) & 1;
+		cap->MarkModifiedFromCpu();
+		s[GetOscilloscopeChannel(ch)] = cap;
+	}
+	this->m_pendingWaveforms.push_back(s);
+	m_pendingWaveformsMutex.unlock();
+	ChannelsDownloadFinished();
+
+	this->m_running = false;
+	return true;
+}

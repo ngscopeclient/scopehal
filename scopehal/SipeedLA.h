@@ -50,7 +50,7 @@ public:
 
 	virtual unsigned int GetInstrumentTypes() const { return Instrument::INST_OSCILLOSCOPE; }
 	virtual uint32_t GetInstrumentTypesForChannel(size_t) const { return Instrument::INST_OSCILLOSCOPE; }
-	virtual bool AcquireData() { return false; }
+	virtual bool AcquireData() override;
 	virtual bool IsChannelEnabled(size_t ch) { return true; }
 	virtual void EnableChannel(size_t i) {}
 	virtual void DisableChannel(size_t i) {}
@@ -66,14 +66,14 @@ public:
 	virtual void SetChannelVoltageRange(size_t i, size_t stream, float range) {}
 	virtual float GetChannelOffset(size_t i, size_t stream) { return 0; }
 	virtual void SetChannelOffset(size_t i, size_t stream, float offset) {}
-	virtual TriggerMode PollTrigger() override { return TRIGGER_MODE_STOP; }
+	virtual TriggerMode PollTrigger() override;
 	virtual void PushTrigger() {}
 	virtual void PullTrigger() {}
-	virtual void Start() {}
-	virtual void StartSingleTrigger() {}
-	virtual void Stop() {}
-	virtual void ForceTrigger() {}
-	virtual bool IsTriggerArmed() { return false; }
+	virtual void Start();
+	virtual void StartSingleTrigger() { this->Start(); }
+	virtual void Stop() override;
+	virtual void ForceTrigger() { this->Start(); }
+	virtual bool IsTriggerArmed();
 	virtual uint64_t GetSampleRate() { return 0; }
 	virtual std::vector<uint64_t> GetSampleRatesNonInterleaved() { return std::vector<uint64_t>(); }
 	virtual std::vector<uint64_t> GetSampleRatesInterleaved() { return std::vector<uint64_t>(); }
@@ -99,6 +99,7 @@ public:
 private:
 	libusb_context* usbCtx = nullptr;
 	libusb_device_handle* usbDev = nullptr;
+	bool m_running = false;
 };
 
 #endif
