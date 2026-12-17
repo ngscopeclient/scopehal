@@ -25,6 +25,8 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
 	endif()
 endif()
 
+find_library(LIBUSB_LIBRARY NAMES usb-1.0 REQUIRED)
+
 # This is needed for the precompiled header
 get_target_property(Vulkan_INCLUDE_DIR Vulkan::Headers INTERFACE_INCLUDE_DIRECTORIES)
 
@@ -275,6 +277,7 @@ target_link_libraries(scopehal
 	glslang::glslang
 	glslang::glslang-default-resource-limits
 	glfw
+	${LIBUSB_LIBRARY}
 	${WIN_LIBS}
 	)
 

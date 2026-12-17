@@ -36,6 +36,7 @@
 
 #ifndef SIPEEDLA_H
 #define SIPEEDLA_H
+#include <libusb-1.0/libusb.h>
 
 /**
 	@brief Slogic logic analyzer driver so far primarily for SLogic8U2
@@ -95,6 +96,9 @@ public:
 		};
 	}
 	OSCILLOSCOPE_INITPROC(SipeedLA)
+private:
+	libusb_context* usbCtx = nullptr;
+	libusb_device_handle* usbDev = nullptr;
 };
 
 #endif
