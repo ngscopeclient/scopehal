@@ -59,6 +59,7 @@
 #include "RSRTO6Oscilloscope.h"
 #include "SCPIPowerSupply.h"
 #include "SiglentSCPIOscilloscope.h"
+#include "SipeedLA.h"
 #include "TektronixOscilloscope.h"
 #include "TektronixHSIOscilloscope.h"
 #include "ThunderScopeOscilloscope.h"
@@ -332,6 +333,7 @@ void DriverStaticInit()
 	AddDriverClass(LeCroyFWPOscilloscope);
 	AddDriverClass(MagnovaOscilloscope);
 	AddDriverClass(SiglentSCPIOscilloscope);
+	AddDriverClass(SipeedLA);
 	AddDriverClass(TektronixOscilloscope);
 	AddDriverClass(TektronixHSIOscilloscope);
 	AddDriverClass(ThunderScopeOscilloscope);

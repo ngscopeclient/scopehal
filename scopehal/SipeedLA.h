@@ -1,0 +1,100 @@
+/***********************************************************************************************************************
+*                                                                                                                      *
+* libscopehal                                                                                                          *
+*                                                                                                                      *
+* Copyright (c) 2026 Andrew D. Zonenberg and contributors                                                         *
+* All rights reserved.                                                                                                 *
+*                                                                                                                      *
+* Redistribution and use in source and binary forms, with or without modification, are permitted provided that the     *
+* following conditions are met:                                                                                        *
+*                                                                                                                      *
+*    * Redistributions of source code must retain the above copyright notice, this list of conditions, and the         *
+*      following disclaimer.                                                                                           *
+*                                                                                                                      *
+*    * Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the       *
+*      following disclaimer in the documentation and/or other materials provided with the distribution.                *
+*                                                                                                                      *
+*    * Neither the name of the author nor the names of any contributors may be used to endorse or promote products     *
+*      derived from this software without specific prior written permission.                                           *
+*                                                                                                                      *
+* THIS SOFTWARE IS PROVIDED BY THE AUTHORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED   *
+* TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL *
+* THE AUTHORS BE HELD LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES        *
+* (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR       *
+* BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT *
+* (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE       *
+* POSSIBILITY OF SUCH DAMAGE.                                                                                          *
+*                                                                                                                      *
+***********************************************************************************************************************/
+
+/**
+	@file SipeedLA.h
+	@author Daniel Bauer
+	@brief Declaration of Sipeed SLogic LA
+	@ingroup scopedrivers
+*/
+
+#ifndef SIPEEDLA_H
+#define SIPEEDLA_H
+
+/**
+	@brief Slogic logic analyzer driver so far primarily for SLogic8U2
+	@ingroup scopedrivers
+*/
+class SipeedLA : public SCPIOscilloscope
+{
+public:
+	SipeedLA(SCPITransport* transport);
+	virtual ~SipeedLA();
+
+	virtual unsigned int GetInstrumentTypes() const { return Instrument::INST_OSCILLOSCOPE; }
+	virtual uint32_t GetInstrumentTypesForChannel(size_t) const { return Instrument::INST_OSCILLOSCOPE; }
+	virtual bool AcquireData() { return false; }
+	virtual bool IsChannelEnabled(size_t ch) { return true; }
+	virtual void EnableChannel(size_t i) {}
+	virtual void DisableChannel(size_t i) {}
+	virtual OscilloscopeChannel::CouplingType GetChannelCoupling(size_t ch) { return OscilloscopeChannel::CouplingType::COUPLE_SYNTHETIC; }
+	virtual void SetChannelCoupling(size_t i, OscilloscopeChannel::CouplingType type) {}
+	virtual std::vector<OscilloscopeChannel::CouplingType> GetAvailableCouplings(size_t ch) { return {GetChannelCoupling(ch)}; }
+	virtual double GetChannelAttenuation(size_t ch) { return 1; }
+	virtual void SetChannelAttenuation(size_t ch, double atten) {}
+	virtual unsigned int GetChannelBandwidthLimit(size_t ch) { return 0; }
+	virtual void SetChannelBandwidthLimit(size_t i, unsigned int limit_mhz) {}
+	virtual OscilloscopeChannel* GetExternalTrigger() { return nullptr; }
+	virtual float GetChannelVoltageRange(size_t i, size_t stream) { return 1; }
+	virtual void SetChannelVoltageRange(size_t i, size_t stream, float range) {}
+	virtual float GetChannelOffset(size_t i, size_t stream) { return 0; }
+	virtual void SetChannelOffset(size_t i, size_t stream, float offset) {}
+	virtual TriggerMode PollTrigger() override { return TRIGGER_MODE_STOP; }
+	virtual void PushTrigger() {}
+	virtual void PullTrigger() {}
+	virtual void Start() {}
+	virtual void StartSingleTrigger() {}
+	virtual void Stop() {}
+	virtual void ForceTrigger() {}
+	virtual bool IsTriggerArmed() { return false; }
+	virtual uint64_t GetSampleRate() { return 0; }
+	virtual std::vector<uint64_t> GetSampleRatesNonInterleaved() { return std::vector<uint64_t>(); }
+	virtual std::vector<uint64_t> GetSampleRatesInterleaved() { return std::vector<uint64_t>(); }
+	virtual bool IsInterleaving() override { return false; }
+	virtual bool SetInterleaving(bool) override { return false; }
+	virtual std::set< InterleaveConflict > GetInterleaveConflicts() { return std::set<InterleaveConflict>(); }
+	virtual std::vector<uint64_t> GetSampleDepthsNonInterleaved() override { return std::vector<uint64_t>(); }
+	virtual std::vector<uint64_t> GetSampleDepthsInterleaved() override { return std::vector<uint64_t>(); }
+	virtual void SetSampleDepth(uint64_t s) override { /* TODO: Implement */ }
+	virtual uint64_t GetSampleDepth() override { return 0; }
+	virtual void SetSampleRate(uint64_t) override { /* TODO: Implement */}
+	virtual void SetTriggerOffset(int64_t x) override {}
+	virtual int64_t GetTriggerOffset() override { return 0; }
+
+	static std::string GetDriverNameInternal();
+	static std::vector<SCPIInstrumentModel> GetDriverSupportedModels()
+	{
+		return {
+			{"SLogic8", {{ SCPITransportType::TRANSPORT_NULL, "359f:0300"}}}
+		};
+	}
+	OSCILLOSCOPE_INITPROC(SipeedLA)
+};
+
+#endif

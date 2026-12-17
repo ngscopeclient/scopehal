@@ -160,6 +160,7 @@ set(SCOPEHAL_SOURCES
 	SCPISDR.cpp
 	SCPISpectrometer.cpp
 	SCPIVNA.cpp
+	SipeedLA.cpp
 	SocketCANAnalyzer.cpp
 	SpectrometerDarkFrameChannel.cpp
 	SwitchMatrix.cpp
