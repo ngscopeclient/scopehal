@@ -96,32 +96,21 @@ void DAC8552Decoder::Refresh(
 	cap->m_startFemtoseconds = din->m_startFemtoseconds;
 	cap->PrepareForCpuAccess();
 
-	double t = GetTime();
-	int64_t fs = (t - floor(t)) * FS_PER_SECOND;
 	// Each DAC has an internal buffer, that only gets output on command
 	uint16_t dacOutputBuf[2];
 	SparseAnalogWaveform* outputs[2];
 	for(int i=0; i<2; i++) {
 		outputs[i] = new SparseAnalogWaveform();
-		outputs[i]->m_timescale = 1;
-		outputs[i]->m_triggerPhase = 0;
-		outputs[i]->m_startTimestamp = floor(t);
-		outputs[i]->m_startFemtoseconds = fs;
-		outputs[i]->m_flags = 0;
+		outputs[i]->m_timescale = din->m_timescale;
+		outputs[i]->m_startTimestamp = din->m_startTimestamp;
+		outputs[i]->m_startFemtoseconds = din->m_startFemtoseconds;
 		outputs[i]->PrepareForCpuAccess();
-
-		// Zero each DAC as startup behavior
-		outputs[i]->m_offsets.push_back(0);
-		// Durations must be set on the next sample
-		outputs[i]->m_durations.push_back(0);
-		// Set to 0V
-		outputs[i]->m_samples.push_back(0);
 	}
 
 	din->PrepareForCpuAccess();
 	DAC8552Symbol samp;
 	int state = 0;
-	int64_t offset = 0;
+	int64_t startOfTransf = 0;
 
 	for(size_t i=0; i<len; i++) {
 		auto s = din->m_samples[i];
@@ -135,7 +124,7 @@ void DAC8552Decoder::Refresh(
 			case 1:
 				if(s.m_stype == SPISymbol::TYPE_DATA)
 				{
-					offset = din->m_offsets[i];
+					startOfTransf = din->m_offsets[i];
 					samp.m_flags = s.m_data & (DAC8552Symbol::MASK_LOAD_A | DAC8552Symbol::MASK_LOAD_B | DAC8552Symbol::MASK_BFR_SEL);
 					state = 2;
 				} else
@@ -153,8 +142,8 @@ void DAC8552Decoder::Refresh(
 				if(s.m_stype == SPISymbol::TYPE_DATA)
 				{
 					samp.m_value |= s.m_data;
-					cap->m_offsets.push_back(offset);
-					cap->m_durations.push_back(din->m_offsets[i] + din->m_durations[i] - offset);
+					cap->m_offsets.push_back(startOfTransf);
+					cap->m_durations.push_back(din->m_offsets[i] + din->m_durations[i] - startOfTransf);
 					cap->m_samples.push_back(samp);
 
 					// Update DAC buffer
@@ -167,12 +156,16 @@ void DAC8552Decoder::Refresh(
 							// Zero each DAC as startup behavior
 							outputs[ch]->m_offsets.push_back(din->m_offsets[i]);
 							// Durations must be set on the next sample
-							outputs[ch]->m_durations.push_back(0);
+							outputs[ch]->m_durations.push_back(1);
 							// Set to value in range from 0-1
 							float v = static_cast<float>(dacOutputBuf[ch]) / 65535.0f;
 							outputs[ch]->m_samples.push_back(v);
+
 							// Update previous samples duration
-							outputs[ch]->m_durations[outputs[ch]->m_durations.size() - 2] = outputs[ch]->m_offsets[outputs[ch]->m_offsets.size()-1] - outputs[ch]->m_offsets[outputs[ch]->m_offsets.size() - 2];
+							if(outputs[ch]->m_durations.size() > 1) {
+								outputs[ch]->m_durations[outputs[ch]->m_durations.size() - 2] = outputs[ch]->m_offsets[outputs[ch]->m_offsets.size()-1] - outputs[ch]->m_offsets[outputs[ch]->m_offsets.size() - 2];
+								assert(outputs[ch]->m_durations[outputs[ch]->m_durations.size()-2] > 0);
+							}
 						}
 					}
 					state = 4;
@@ -185,12 +178,10 @@ void DAC8552Decoder::Refresh(
 				break;
 		}
 	}
-	cap->MarkSamplesModifiedFromCpu();
-	cap->MarkTimestampsModifiedFromCpu();
+	cap->MarkModifiedFromCpu();
 	SetData(cap, 0);
 	for(int i=0; i<2; i++) {
-		outputs[i]->MarkSamplesModifiedFromCpu();
-		outputs[i]->MarkTimestampsModifiedFromCpu();
+		outputs[i]->MarkModifiedFromCpu();
 		SetData(outputs[i], i+1);
 	}
 }
