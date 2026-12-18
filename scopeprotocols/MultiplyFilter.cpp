@@ -134,27 +134,25 @@ void MultiplyFilter::RefreshScalarVector(
 
 	cmdBuf.begin({});
 
+	SparseAnalogWaveform* scap = nullptr;
+	UniformAnalogWaveform* ucap = nullptr;
+
 	if(sparse)
 	{
 		//Set up the output waveform
-		auto cap = SetupSparseOutputWaveform(sparse, 0, 0, 0);
-		cap->Resize(len);
+		scap = SetupSparseOutputWaveform(sparse, 0, 0, 0);
 
 		m_multiplyByConstantPipeline.BindBufferNonblocking(0, sparse->m_samples, cmdBuf);
-		m_multiplyByConstantPipeline.BindBufferNonblocking(1, cap->m_samples, cmdBuf, true);
-
-		cap->MarkModifiedFromGpu();
+		m_multiplyByConstantPipeline.BindBufferNonblocking(1, scap->m_samples, cmdBuf, true);
 	}
 	else
 	{
 		//Set up the output waveform
-		auto cap = SetupEmptyUniformAnalogOutputWaveform(uniform, 0);
-		cap->Resize(len);
+		ucap = SetupEmptyUniformAnalogOutputWaveform(uniform, 0);
+		ucap->Resize(len);
 
 		m_multiplyByConstantPipeline.BindBufferNonblocking(0, uniform->m_samples, cmdBuf);
-		m_multiplyByConstantPipeline.BindBufferNonblocking(1, cap->m_samples, cmdBuf, true);
-
-		cap->MarkModifiedFromGpu();
+		m_multiplyByConstantPipeline.BindBufferNonblocking(1, ucap->m_samples, cmdBuf, true);
 	}
 
 	const uint32_t compute_block_count = GetComputeBlockCount(len, 64);
@@ -164,6 +162,11 @@ void MultiplyFilter::RefreshScalarVector(
 
 	cmdBuf.end();
 	queue->SubmitAndBlock(cmdBuf);
+
+	if(scap)
+		scap->m_samples.MarkModifiedFromGpu();
+	else
+		ucap->m_samples.MarkModifiedFromGpu();
 }
 
 void MultiplyFilter::RefreshVectorVector(vk::raii::CommandBuffer& cmdBuf, shared_ptr<QueueHandle> queue)
@@ -201,29 +204,26 @@ void MultiplyFilter::RefreshVectorVector(vk::raii::CommandBuffer& cmdBuf, shared
 
 	cmdBuf.begin({});
 
+	SparseAnalogWaveform* scap = nullptr;
+	UniformAnalogWaveform* ucap = nullptr;
 	if(sa && sb)
 	{
 		//Set up the output waveform
-		auto cap = SetupSparseOutputWaveform(sa, 0, 0, 0);
-		cap->Resize(len);
+		scap = SetupSparseOutputWaveform(sa, 0, 0, 0);
 
 		m_multiplyVectorVectorPipeline.BindBufferNonblocking(0, sa->m_samples, cmdBuf);
 		m_multiplyVectorVectorPipeline.BindBufferNonblocking(1, sb->m_samples, cmdBuf);
-		m_multiplyVectorVectorPipeline.BindBufferNonblocking(2, cap->m_samples, cmdBuf, true);
-
-		cap->MarkModifiedFromGpu();
+		m_multiplyVectorVectorPipeline.BindBufferNonblocking(2, scap->m_samples, cmdBuf, true);
 	}
 	else if(ua && ub)
 	{
 		//Set up the output waveform
-		auto cap = SetupEmptyUniformAnalogOutputWaveform(ua, 0);
-		cap->Resize(len);
+		ucap = SetupEmptyUniformAnalogOutputWaveform(ua, 0);
+		ucap->Resize(len);
 
 		m_multiplyVectorVectorPipeline.BindBufferNonblocking(0, ua->m_samples, cmdBuf);
 		m_multiplyVectorVectorPipeline.BindBufferNonblocking(1, ub->m_samples, cmdBuf);
-		m_multiplyVectorVectorPipeline.BindBufferNonblocking(2, cap->m_samples, cmdBuf, true);
-
-		cap->MarkModifiedFromGpu();
+		m_multiplyVectorVectorPipeline.BindBufferNonblocking(2, ucap->m_samples, cmdBuf, true);
 	}
 	else
 	{
@@ -241,4 +241,9 @@ void MultiplyFilter::RefreshVectorVector(vk::raii::CommandBuffer& cmdBuf, shared
 
 	cmdBuf.end();
 	queue->SubmitAndBlock(cmdBuf);
+
+	if(scap)
+		scap->m_samples.MarkModifiedFromGpu();
+	else
+		ucap->m_samples.MarkModifiedFromGpu();
 }
