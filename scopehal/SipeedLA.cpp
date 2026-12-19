@@ -127,10 +127,38 @@ Oscilloscope::TriggerMode SipeedLA::PollTrigger()
 
 bool SipeedLA::AcquireData()
 {
+	if(this->usbDev == nullptr) {
+		return false;
+	}
+	uint8_t nChannels = static_cast<uint8_t>(this->getChannelsUsed());
+	if(nChannels != 2 && nChannels != 4 && nChannels != 8) {
+		cerr << "Sipeed Error: Invalid nChannels given other than 2, 4 or 8. Abort.\n";
+		return false;
+	}
+	if(this->m_sampleRateMhz > 160) {
+		cerr << "Sipeed Error: Invalid MHz samplerate of over 160MHz given. Abort\n";
+		return false;
+	}
+	uint16_t mhz = static_cast<uint16_t>(this->m_sampleRateMhz);
+
 	ChannelsDownloadStarted();
+
+	// Drain once before to prevent stale data
+	std::vector<uint8_t> junk(64 * 1024);
+	for(int i=0; i<32; i++) {
+		int n = 0;
+		libusb_bulk_transfer(this->usbDev, 0x81, junk.data(), junk.size(), &n, 50);
+		if(n == 0)
+			break;
+		if(i == 32) {
+			cerr << "Failed to drain stream in 32 bulk transfers\n";
+		}
+	}
+	// Clean state
+	libusb_clear_halt(this->usbDev, 0x81);
+
 	std::vector<uint8_t> buf(64*1024);
-	const uint16_t mhz = 20;
-	uint8_t cmd[4] = {static_cast<uint8_t>(mhz), static_cast<uint8_t>(mhz >> 8), 8, 0};
+	uint8_t cmd[4] = {static_cast<uint8_t>(mhz), static_cast<uint8_t>(mhz >> 8), nChannels, 0};
 	if(libusb_control_transfer(this->usbDev,
 				LIBUSB_REQUEST_TYPE_VENDOR | LIBUSB_ENDPOINT_OUT, 0xB1, 0, 0, cmd, 4, 500) != 4) {
 		cerr << "Sipeed failed to send ctrl data\n";
@@ -143,28 +171,125 @@ bool SipeedLA::AcquireData()
 		cerr << "Sipeed Error: Read got rc=" << rc << "\n";
 		return false;
 	}
-	cout << "TODO: drain stream\n";
 
-	m_pendingWaveformsMutex.lock();
+	// Drain Stream
+	for(int i=0; i<32; i++) {
+		int n = 0;
+		libusb_bulk_transfer(this->usbDev, 0x81, junk.data(), junk.size(), &n, 50);
+		if(n == 0)
+			break;
+		if(i == 32) {
+			cerr << "Failed to drain stream in 32 bulk transfers\n";
+		}
+	}
+
 	SequenceSet s;
-	for(int ch=0; ch<8; ch++) {
+	for(int ch=0; ch<nChannels; ch++) {
+		if(!this->IsChannelEnabled(ch))
+			continue;
 		auto cap = new UniformDigitalWaveform;
 		cap->m_timescale = FS_PER_SECOND / (mhz * 1000000LL);
 		cap->m_triggerPhase = 0;
 		cap->m_startTimestamp = time(nullptr);
 		cap->m_startFemtoseconds = 0;
 		cap->PrepareForCpuAccess();
-		cap->Resize(gotBytes);
+		cap->Reserve(gotBytes);
+		cap->m_samples.reserve(gotBytes * (8 / nChannels));
 
-		for(int i = 0; i < gotBytes; i++)
-			cap->m_samples[i] = (buf[i] >> ch) & 1;
+		// Read data
+		for(int i=0; i<gotBytes; i++) {
+			const uint8_t b = buf[i];
+			if(nChannels == 8) {
+				cap->m_samples.push_back((b & (1 << ch)) != 0);
+			} else if (nChannels == 4) {
+				cap->m_samples.push_back((b & (1 << ch)) != 0);
+				cap->m_samples.push_back((b & (1 << (ch+4))) != 0);
+			} else {
+				cap->m_samples.push_back((b & (1 << ch)) != 0);
+				cap->m_samples.push_back((b & (1 << (ch+2))) != 0);
+				cap->m_samples.push_back((b & (1 << (ch+4))) != 0);
+				cap->m_samples.push_back((b & (1 << (ch+6))) != 0);
+			}
+		}
+
 		cap->MarkModifiedFromCpu();
 		s[GetOscilloscopeChannel(ch)] = cap;
 	}
+	m_pendingWaveformsMutex.lock();
 	this->m_pendingWaveforms.push_back(s);
 	m_pendingWaveformsMutex.unlock();
 	ChannelsDownloadFinished();
 
 	this->m_running = false;
 	return true;
+}
+
+bool SipeedLA::IsChannelEnabled(size_t ch)
+{
+	return this->m_channelsEnabled.test(ch);
+}
+
+void SipeedLA::EnableChannel(size_t ch)
+{
+	this->m_channelsEnabled.set(ch);
+}
+
+void SipeedLA::DisableChannel(size_t ch)
+{
+	this->m_channelsEnabled.reset(ch);
+}
+
+size_t SipeedLA::getChannelsUsed()
+{
+	if(this->m_channelsEnabled.to_ulong() >= 0x10)
+		return 8;
+	if(this->m_channelsEnabled.to_ulong() >= 4)
+		return 4;
+	return 2;
+}
+
+/*
+ * Maximum bandwidth for Combo8 is 320MS.
+ * Therefore
+ * 2Ch => 160
+ * 4CH => 80
+ * 8CH => 40
+*/
+
+#define KHZ(x) (1000 * x)
+#define MHZ(x) (1000 * KHZ(x))
+std::vector<uint64_t> SipeedLA::GetSampleRatesNonInterleaved()
+{
+	size_t nChannels = this->getChannelsUsed();
+	// Values taken for Sipeeds driver.
+	// XXX: Validate wether arbitrary values are also valid
+	std::vector<uint64_t> rates(8);
+	rates.push_back(MHZ(1));
+	rates.push_back(MHZ(2));
+	rates.push_back(MHZ(4));
+	rates.push_back(MHZ(5));
+	rates.push_back(MHZ(8));
+	rates.push_back(MHZ(10));
+	rates.push_back(MHZ(16));
+	rates.push_back(MHZ(20));
+	rates.push_back(MHZ(32));
+	rates.push_back(MHZ(40));
+	if(nChannels < 8) {
+		rates.push_back(MHZ(80));
+		if(nChannels < 4) {
+			rates.push_back(MHZ(160));
+		}
+	}
+	return rates;
+}
+
+uint64_t SipeedLA::GetSampleRate()
+{
+	return MHZ(this->m_sampleRateMhz);
+}
+
+void SipeedLA::SetSampleRate(uint64_t hertz)
+{
+	uint64_t mhz = hertz / MHZ(1);
+	this->m_sampleRateMhz = mhz;
 }

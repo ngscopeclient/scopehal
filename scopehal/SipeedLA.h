@@ -37,6 +37,7 @@
 #ifndef SIPEEDLA_H
 #define SIPEEDLA_H
 #include <libusb-1.0/libusb.h>
+#include <bitset>
 
 /**
 	@brief Slogic logic analyzer driver so far primarily for SLogic8U2
@@ -51,14 +52,14 @@ public:
 	virtual unsigned int GetInstrumentTypes() const { return Instrument::INST_OSCILLOSCOPE; }
 	virtual uint32_t GetInstrumentTypesForChannel(size_t) const { return Instrument::INST_OSCILLOSCOPE; }
 	virtual bool AcquireData() override;
-	virtual bool IsChannelEnabled(size_t ch) { return true; }
-	virtual void EnableChannel(size_t i) {}
-	virtual void DisableChannel(size_t i) {}
+	virtual bool IsChannelEnabled(size_t ch) override;
+	virtual void EnableChannel(size_t i) override;
+	virtual void DisableChannel(size_t i) override;
 	virtual OscilloscopeChannel::CouplingType GetChannelCoupling(size_t ch) { return OscilloscopeChannel::CouplingType::COUPLE_SYNTHETIC; }
-	virtual void SetChannelCoupling(size_t i, OscilloscopeChannel::CouplingType type) {}
+	virtual void SetChannelCoupling(size_t i, OscilloscopeChannel::CouplingType type) {(void) i; (void) type;}
 	virtual std::vector<OscilloscopeChannel::CouplingType> GetAvailableCouplings(size_t ch) { return {GetChannelCoupling(ch)}; }
 	virtual double GetChannelAttenuation(size_t ch) { return 1; }
-	virtual void SetChannelAttenuation(size_t ch, double atten) {}
+	virtual void SetChannelAttenuation(size_t ch, double atten) {(void) ch; (void) atten;}
 	virtual unsigned int GetChannelBandwidthLimit(size_t ch) { return 0; }
 	virtual void SetChannelBandwidthLimit(size_t i, unsigned int limit_mhz) {}
 	virtual OscilloscopeChannel* GetExternalTrigger() { return nullptr; }
@@ -74,17 +75,17 @@ public:
 	virtual void Stop() override;
 	virtual void ForceTrigger() { this->Start(); }
 	virtual bool IsTriggerArmed();
-	virtual uint64_t GetSampleRate() { return 0; }
-	virtual std::vector<uint64_t> GetSampleRatesNonInterleaved() { return std::vector<uint64_t>(); }
-	virtual std::vector<uint64_t> GetSampleRatesInterleaved() { return std::vector<uint64_t>(); }
+	virtual uint64_t GetSampleRate() override;
+	virtual std::vector<uint64_t> GetSampleRatesNonInterleaved() override;
+	virtual std::vector<uint64_t> GetSampleRatesInterleaved() override { return this->GetSampleRatesNonInterleaved(); }
 	virtual bool IsInterleaving() override { return false; }
 	virtual bool SetInterleaving(bool) override { return false; }
 	virtual std::set< InterleaveConflict > GetInterleaveConflicts() { return std::set<InterleaveConflict>(); }
 	virtual std::vector<uint64_t> GetSampleDepthsNonInterleaved() override { return std::vector<uint64_t>(); }
-	virtual std::vector<uint64_t> GetSampleDepthsInterleaved() override { return std::vector<uint64_t>(); }
+	virtual std::vector<uint64_t> GetSampleDepthsInterleaved() override { return this->GetSampleDepthsNonInterleaved(); }
 	virtual void SetSampleDepth(uint64_t s) override { /* TODO: Implement */ }
 	virtual uint64_t GetSampleDepth() override { return 0; }
-	virtual void SetSampleRate(uint64_t) override { /* TODO: Implement */}
+	virtual void SetSampleRate(uint64_t) override;
 	virtual void SetTriggerOffset(int64_t x) override {}
 	virtual int64_t GetTriggerOffset() override { return 0; }
 
@@ -97,6 +98,10 @@ public:
 	}
 	OSCILLOSCOPE_INITPROC(SipeedLA)
 private:
+	uint64_t m_sampleRateMhz = 40;
+	size_t getChannelsUsed();
+	std::bitset<8> m_channelsEnabled{0xFF};
+
 	libusb_context* usbCtx = nullptr;
 	libusb_device_handle* usbDev = nullptr;
 	bool m_running = false;
