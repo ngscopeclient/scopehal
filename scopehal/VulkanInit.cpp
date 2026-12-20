@@ -378,9 +378,9 @@ bool VulkanInitInstance(
 	if(g_hasDebugUtils)
 		extensionsToUse.push_back("VK_EXT_debug_utils");
 
-	//Required for MoltenVK
-	#ifdef __APPLE__
-	extensionsToUse.push_back("VK_KHR_portability_enumeration");
+	//Required for MoltenVK on older Vulkan SDKs (prior to 1.4.370)
+	#if defined(__APPLE__) && VK_HEADER_VERSION < 370)
+		extensionsToUse.push_back("VK_KHR_portability_enumeration");
 	#endif
 
 	//See what extensions are required
@@ -754,7 +754,9 @@ void VulkanCreateDevice(
 	vk::PhysicalDeviceVulkan12Features featuresVulkan12;
 	//vk::PhysicalDeviceShaderAtomicInt64Features featuresAtomicInt64;
 	vk::PhysicalDeviceShaderAtomicFloatFeaturesEXT featuresAtomicFloat;
-	vk::PhysicalDevicePortabilitySubsetFeaturesKHR portabilityFeatures;
+	#if defined(__APPLE__) && VK_HEADER_VERSION < 370)
+		vk::PhysicalDevicePortabilitySubsetFeaturesKHR portabilityFeatures;
+	#endif
 	void* pNext = nullptr;
 	if(device.getFeatures().shaderFloat64)
 	{
@@ -884,17 +886,19 @@ void VulkanCreateDevice(
 	auto devexts = device.enumerateDeviceExtensionProperties();
 	for(auto ext : devexts)
 	{
-		if(!strcmp(&ext.extensionName[0], "VK_KHR_portability_subset"))
-		{
-			hasPortabilitySubset = true;
-			LogDebug("Device has VK_KHR_portability_subset, requesting it\n");
+		#if defined(__APPLE__) && VK_HEADER_VERSION < 370)
+			if(!strcmp(&ext.extensionName[0], "VK_KHR_portability_subset"))
+			{
+				hasPortabilitySubset = true;
+				LogDebug("Device has VK_KHR_portability_subset, requesting it\n");
 
-			//Ask for the features we plan to use
-			portabilityFeatures.events = true;
-			portabilityFeatures.pNext = pNext;
-			pNext = &portabilityFeatures;
-			LogDebug("Requesting events support in portability subset\n");
-		}
+				//Ask for the features we plan to use
+				portabilityFeatures.events = true;
+				portabilityFeatures.pNext = pNext;
+				pNext = &portabilityFeatures;
+				LogDebug("Requesting events support in portability subset\n");
+			}
+		#endif
 		if(!strcmp(&ext.extensionName[0], "VK_KHR_shader_non_semantic_info"))
 		{
 			hasNonSemanticInfo = true;
