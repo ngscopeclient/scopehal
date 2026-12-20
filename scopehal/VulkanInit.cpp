@@ -153,7 +153,9 @@ uint32_t g_vkPinnedMemoryHeap = 0;
  */
 uint32_t g_vkLocalMemoryHeap = 0;
 
-bool IsDevicePreferred(const vk::PhysicalDeviceProperties& a, const vk::PhysicalDeviceProperties& b);
+bool IsDevicePreferred(
+	const vk::PhysicalDeviceProperties& a,
+	const vk::PhysicalDeviceProperties& b);
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Feature flags indicating that we have support for specific data types / features on the GPU
@@ -378,8 +380,9 @@ bool VulkanInitInstance(
 	if(g_hasDebugUtils)
 		extensionsToUse.push_back("VK_EXT_debug_utils");
 
-	//Required for MoltenVK on older Vulkan SDKs (prior to 1.4.370)
-	#if defined(__APPLE__) && VK_HEADER_VERSION < 370)
+	//Required for MoltenVK
+	//https://www.khronos.org/blog/from-portability-to-conformance-a-new-chapter-for-layered-vulkan-on-apple
+	#if defined(__APPLE__)
 		extensionsToUse.push_back("VK_KHR_portability_enumeration");
 	#endif
 
@@ -742,6 +745,13 @@ void VulkanCreateDevice(
 				LogDebug("Driver: vk::DriverId::eNvidiaProprietary\n");
 				break;
 
+			//not available in older SDK versions
+			#ifdef VK_DRIVER_ID_MESA_KOSMICKRISP
+				case vk::DriverID::eMesaKosmicKrisp:
+					LogDebug("Driver: vk::DriverId::eMesaKosmicKrisp\n");
+					break;
+			#endif
+
 			default:
 				LogDebug("Driver: %d\n", (int)driverProperties.driverID);
 		}
@@ -754,7 +764,7 @@ void VulkanCreateDevice(
 	vk::PhysicalDeviceVulkan12Features featuresVulkan12;
 	//vk::PhysicalDeviceShaderAtomicInt64Features featuresAtomicInt64;
 	vk::PhysicalDeviceShaderAtomicFloatFeaturesEXT featuresAtomicFloat;
-	#if defined(__APPLE__) && VK_HEADER_VERSION < 370)
+	#if defined(__APPLE__) && (VK_HEADER_VERSION < 370)
 		vk::PhysicalDevicePortabilitySubsetFeaturesKHR portabilityFeatures;
 	#endif
 	void* pNext = nullptr;
@@ -886,7 +896,8 @@ void VulkanCreateDevice(
 	auto devexts = device.enumerateDeviceExtensionProperties();
 	for(auto ext : devexts)
 	{
-		#if defined(__APPLE__) && VK_HEADER_VERSION < 370)
+		//If we are on MoltenVK, we need to request event support
+		#if defined(__APPLE__) && (VK_HEADER_VERSION < 370)
 			if(!strcmp(&ext.extensionName[0], "VK_KHR_portability_subset"))
 			{
 				hasPortabilitySubset = true;
@@ -1207,6 +1218,22 @@ bool VulkanInit(bool skipGLFW)
  */
 bool IsDevicePreferred(const vk::PhysicalDeviceProperties& a, const vk::PhysicalDeviceProperties& b)
 {
+	//Prefer KosmicKrisp over MoltenVK
+	//this is hacky but moltenvk always reports an 0.x driver version while kosmickrisp does not
+	//TODO: ideally we should check driverID in VkPhysicalDeviceVulkan12Properties
+	//but we need a way to pass that into this function as an optional or similar
+	#if defined(__APPLE__)
+
+		auto driverMajorA = a.driverVersion >> 22;
+		auto driverMajorB = b.driverVersion >> 22;
+
+		if( (driverMajorA == 0) && (driverMajorB != 0) )
+			return true;
+		if( (driverMajorB == 0) && (driverMajorA != 0) )
+			return false;
+
+	#endif
+
 	//If B is a discrete GPU, always prefer it
 	//TODO: prefer one of multiple
 	if(b.deviceType == vk::PhysicalDeviceType::eDiscreteGpu)
