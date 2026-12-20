@@ -78,6 +78,10 @@ protected:
 	void AddErrorMessage(const std::string& err)
 	{ AddErrorMessage("Unknown", std::string("• ") + err); }
 
+	///@brief Add a new warning message
+	void AddWarningMessage(const std::string& title, const std::string& err)
+	{ AddMessage(Severity::WARNING, title, std::string("• ") + err); }
+
 	/**
 		@brief Add a new error message with a title
 
