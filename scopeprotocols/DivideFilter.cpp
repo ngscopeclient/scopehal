@@ -243,6 +243,14 @@ void DivideFilter::DoRefreshVectorVector()
 	}
 	auto len = min(a->size(), b->size());
 
+	//If the timebases are inconsistent, warn
+	if(a->m_timescale != b->m_timescale)
+	{
+		AddWarningMessage(
+			"Inconsistent timebases",
+			"The inputs have different sample rates. This filter performs sample-wise division and will not give the expected result.");
+	}
+
 	a->PrepareForCpuAccess();
 	b->PrepareForCpuAccess();
 

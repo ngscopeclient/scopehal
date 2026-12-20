@@ -210,6 +210,14 @@ void AddFilter::DoRefreshVectorVector(vk::raii::CommandBuffer& cmdBuf, std::shar
 		return;
 	}
 
+	//If the timebases are inconsistent, warn
+	if(din_p->m_timescale != din_n->m_timescale)
+	{
+		AddWarningMessage(
+			"Inconsistent timebases",
+			"The inputs have different sample rates. This filter performs sample-wise addition and will not give the expected result.");
+	}
+
 	//We need meaningful data
 	size_t len = min(din_p->size(), din_n->size());
 

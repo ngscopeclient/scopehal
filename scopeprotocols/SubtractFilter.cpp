@@ -168,6 +168,14 @@ void SubtractFilter::DoRefreshVectorVector(vk::raii::CommandBuffer& cmdBuf)
 		return;
 	}
 
+	//If the timebases are inconsistent, warn
+	if(din_p->m_timescale != din_n->m_timescale)
+	{
+		AddWarningMessage(
+			"Inconsistent timebases",
+			"The inputs have different sample rates. This filter performs sample-wise subtraction and will not give the expected result.");
+	}
+
 	//Waveforms must be equal sample *rate* to make things work as expected.
 	//But if they don't have the same trigger phase, we can easily correct for that..
 	Unit fs(Unit::UNIT_FS);

@@ -185,6 +185,14 @@ void MultiplyFilter::RefreshVectorVector(vk::raii::CommandBuffer& cmdBuf, shared
 	auto b = GetInputWaveform(1);
 	auto len = min(a->size(), b->size());
 
+	//If the timebases are inconsistent, warn
+	if(a->m_timescale != b->m_timescale)
+	{
+		AddWarningMessage(
+			"Inconsistent timebases",
+			"The inputs have different sample rates. This filter performs sample-wise multiplication and will not give the expected result.");
+	}
+
 	//Type conversion
 	auto sa = dynamic_cast<SparseAnalogWaveform*>(a);
 	auto sb = dynamic_cast<SparseAnalogWaveform*>(b);
