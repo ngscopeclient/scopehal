@@ -44,11 +44,10 @@ SipeedLA::SipeedLA(SCPITransport* transport)
 	: SCPIDevice(transport, false)
 	, SCPIInstrument(transport, false)
 {
-	cout << "Got transport: " << transport->GetConnectionString() << "\n";
 	auto conStr = transport->GetConnectionString();
 	auto colon = conStr.find(":");
 	if(colon == string::npos) {
-		cerr << "Invalid transport connection (VID:PID)\n";
+		cerr << "SipeedLA: Invalid transport connection (VID:PID)\n";
 		return;
 	}
 	int vid = stoi(conStr.substr(0, colon), nullptr, 16);
@@ -74,8 +73,9 @@ SipeedLA::SipeedLA(SCPITransport* transport)
 		this->usbDev = nullptr;
 		libusb_exit(this->usbCtx);
 		this->usbCtx = nullptr;
+		//return;
 	}
-	cout << "Connected to LA\n";
+	cout << "SipeedLA: Connected to LA\n";
 
     char lbl[8];
     for(int i=0; i<8; i++)
@@ -151,7 +151,7 @@ bool SipeedLA::AcquireData()
 		if(n == 0)
 			break;
 		if(i == 32) {
-			cerr << "Failed to drain stream in 32 bulk transfers\n";
+			cerr << "SipeedLA: Failed to drain stream in 32 bulk transfers\n";
 		}
 	}
 	// Clean state
@@ -179,7 +179,7 @@ bool SipeedLA::AcquireData()
 		if(n == 0)
 			break;
 		if(i == 32) {
-			cerr << "Failed to drain stream in 32 bulk transfers\n";
+			cerr << "SipeedLA: Failed to drain stream in 32 bulk transfers\n";
 		}
 	}
 
@@ -231,7 +231,13 @@ bool SipeedLA::IsChannelEnabled(size_t ch)
 
 void SipeedLA::EnableChannel(size_t ch)
 {
+	size_t nChanBefore = this->getChannelsUsed();
 	this->m_channelsEnabled.set(ch);
+	size_t nChanAfter = this->getChannelsUsed();
+	// Incase we have increased the number of channels, that it decreases the samplerate we need to clip our current value
+	if(nChanBefore != nChanAfter) {
+		this->SetSampleRate(this->GetSampleRatesNonInterleaved().back());
+	}
 }
 
 void SipeedLA::DisableChannel(size_t ch)
@@ -263,7 +269,7 @@ std::vector<uint64_t> SipeedLA::GetSampleRatesNonInterleaved()
 	size_t nChannels = this->getChannelsUsed();
 	// Values taken for Sipeeds driver.
 	// XXX: Validate wether arbitrary values are also valid
-	std::vector<uint64_t> rates(8);
+	std::vector<uint64_t> rates;
 	rates.push_back(MHZ(1));
 	rates.push_back(MHZ(2));
 	rates.push_back(MHZ(4));

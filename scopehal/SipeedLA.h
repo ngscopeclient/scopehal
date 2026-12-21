@@ -64,30 +64,33 @@ public:
 	virtual void SetChannelBandwidthLimit(size_t i, unsigned int limit_mhz) {}
 	virtual OscilloscopeChannel* GetExternalTrigger() { return nullptr; }
 	virtual float GetChannelVoltageRange(size_t i, size_t stream) { return 1; }
-	virtual void SetChannelVoltageRange(size_t i, size_t stream, float range) {}
-	virtual float GetChannelOffset(size_t i, size_t stream) { return 0; }
-	virtual void SetChannelOffset(size_t i, size_t stream, float offset) {}
+	virtual void SetChannelVoltageRange(size_t i, size_t stream, float range) {(void) i; (void) stream; (void) range;}
+	virtual float GetChannelOffset(size_t ch, size_t stream) { (void) ch; (void) stream; return 0; }
+	virtual void SetChannelOffset(size_t ch, size_t stream, float offset) {(void) ch; (void) stream, (void) offset; }
 	virtual TriggerMode PollTrigger() override;
-	virtual void PushTrigger() {}
-	virtual void PullTrigger() {}
-	virtual void Start();
+	virtual void PushTrigger() override {}
+	virtual void PullTrigger() override {}
+	virtual void Start() override;
 	virtual void StartSingleTrigger() { this->Start(); }
 	virtual void Stop() override;
 	virtual void ForceTrigger() { this->Start(); }
 	virtual bool IsTriggerArmed();
 	virtual uint64_t GetSampleRate() override;
 	virtual std::vector<uint64_t> GetSampleRatesNonInterleaved() override;
+	virtual std::vector<uint64_t> GetSampleDepthsNonInterleaved() override { return std::vector<uint64_t>(); }
+	virtual void SetSampleDepth(uint64_t s) override { /* TODO: Implement */ }
+	virtual uint64_t GetSampleDepth() override { return 0; }
+	virtual void SetSampleRate(uint64_t) override;
+	virtual void SetTriggerOffset(int64_t x) override { (void) x;}
+	virtual int64_t GetTriggerOffset() override { return 0; }
+
+	// Interleaved functionality
+	virtual bool HasInterleavingControls() override { return false; }
 	virtual std::vector<uint64_t> GetSampleRatesInterleaved() override { return this->GetSampleRatesNonInterleaved(); }
 	virtual bool IsInterleaving() override { return false; }
 	virtual bool SetInterleaving(bool) override { return false; }
 	virtual std::set< InterleaveConflict > GetInterleaveConflicts() { return std::set<InterleaveConflict>(); }
-	virtual std::vector<uint64_t> GetSampleDepthsNonInterleaved() override { return std::vector<uint64_t>(); }
 	virtual std::vector<uint64_t> GetSampleDepthsInterleaved() override { return this->GetSampleDepthsNonInterleaved(); }
-	virtual void SetSampleDepth(uint64_t s) override { /* TODO: Implement */ }
-	virtual uint64_t GetSampleDepth() override { return 0; }
-	virtual void SetSampleRate(uint64_t) override;
-	virtual void SetTriggerOffset(int64_t x) override {}
-	virtual int64_t GetTriggerOffset() override { return 0; }
 
 	static std::string GetDriverNameInternal();
 	static std::vector<SCPIInstrumentModel> GetDriverSupportedModels()
