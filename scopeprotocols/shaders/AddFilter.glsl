@@ -2,7 +2,7 @@
 *                                                                                                                      *
 * libscopeprotocols                                                                                                    *
 *                                                                                                                      *
-* Copyright (c) 2012-2025 Andrew D. Zonenberg and contributors                                                         *
+* Copyright (c) 2012-2026 Andrew D. Zonenberg and contributors                                                         *
 * All rights reserved.                                                                                                 *
 *                                                                                                                      *
 * Redistribution and use in source and binary forms, with or without modification, are permitted provided that the     *
@@ -47,6 +47,8 @@ layout(std430, binding=2) restrict writeonly buffer buf_dout
 
 layout(std430, push_constant) uniform constants
 {
+	uint offsetP;
+	uint offsetN;
 	uint size;
 };
 
@@ -58,5 +60,5 @@ void main()
 	if(i >= size)
 		return;
 
-	dout[i] = inP[i] + inN[i];
+	dout[i] = inP[i + offsetP] + inN[i + offsetN];
 }

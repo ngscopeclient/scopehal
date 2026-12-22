@@ -27,6 +27,8 @@
 *                                                                                                                      *
 ***********************************************************************************************************************/
 
+#include "ArithmeticFilter.h"
+
 /**
 	@file
 	@author Andrew D. Zonenberg
@@ -35,26 +37,19 @@
 #ifndef AddFilter_h
 #define AddFilter_h
 
-class QueueHandle;
-
-class AddFilter : public Filter
+class AddFilter : public ArithmeticFilter
 {
 public:
 	AddFilter(const std::string& color);
 	~AddFilter();
-
-	virtual void Refresh(vk::raii::CommandBuffer& cmdBuf, std::shared_ptr<QueueHandle> queue) override;
 
 	static std::string GetProtocolName();
 
 	PROTOCOL_DECODER_INITPROC(AddFilter)
 
 protected:
-	void DoRefreshVectorVector(vk::raii::CommandBuffer& cmdBuf, std::shared_ptr<QueueHandle> queue);
-	void DoRefreshScalarScalar();
-	void DoRefreshScalarVector(size_t iScalar, size_t iVector);
-
-	ComputePipeline m_computePipeline;
+	virtual float DoScalarScalarOp(float a, float b) override;
+	virtual void DoScalarVectorOp(float scale, AcceleratorBuffer<float>* vec, AcceleratorBuffer<float>* dst, size_t len, size_t iScalar) override;
 };
 
 #endif

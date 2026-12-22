@@ -36,25 +36,8 @@ using namespace std;
 // Construction / destruction
 
 AddFilter::AddFilter(const string& color)
-	: Filter(color, CAT_MATH)
-	, m_computePipeline("shaders/AddFilter.spv", 3, sizeof(uint32_t))
+	: ArithmeticFilter(color, "Add", "a", "b")
 {
-	AddStream(Unit(Unit::UNIT_VOLTS), "data", Stream::STREAM_TYPE_ANALOG);
-
-	CreateInput<InputConstraintStreamTypes>(
-		"a",
-		initializer_list<Stream::StreamType>
-		{
-			Stream::STREAM_TYPE_ANALOG,
-			Stream::STREAM_TYPE_ANALOG_SCALAR
-		});
-	CreateInput<InputConstraintStreamTypes>(
-		"b",
-		initializer_list<Stream::StreamType>
-		{
-			Stream::STREAM_TYPE_ANALOG,
-			Stream::STREAM_TYPE_ANALOG_SCALAR
-		});
 }
 
 AddFilter::~AddFilter()
@@ -71,226 +54,17 @@ string AddFilter::GetProtocolName()
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Actual decoder logic
-
-void AddFilter::Refresh(vk::raii::CommandBuffer& cmdBuf, shared_ptr<QueueHandle> queue)
+float AddFilter::DoScalarScalarOp(float a, float b)
 {
-	#ifdef HAVE_NVTX
-		nvtx3::scoped_range nrange("AddFilter::Refresh");
-	#endif
-
-	ClearMessages();
-
-	bool veca = GetInput(0).GetType() == Stream::STREAM_TYPE_ANALOG;
-	bool vecb = GetInput(1).GetType() == Stream::STREAM_TYPE_ANALOG;
-
-	if(veca && vecb)
-		DoRefreshVectorVector(cmdBuf, queue);
-	else if(!veca && !vecb)
-		DoRefreshScalarScalar();
-	else if(veca)
-		DoRefreshScalarVector(1, 0);
-	else
-		DoRefreshScalarVector(0, 1);
+	return a + b;
 }
 
-void AddFilter::DoRefreshScalarScalar()
+void AddFilter::DoScalarVectorOp(float scale, AcceleratorBuffer<float>* vec, AcceleratorBuffer<float>* dst, size_t len, size_t iScalar)
 {
-	m_streams[0].m_stype = Stream::STREAM_TYPE_ANALOG_SCALAR;
-	SetData(nullptr, 0);
-
-	//Set up units and complain if they're inconsistent
-	SetYAxisUnits(m_inputs[0]->GetYAxisUnits(), 0);
-	m_xAxisUnit = m_inputs[0]->GetXAxisUnits();
-	if( (m_xAxisUnit != m_inputs[1]->GetXAxisUnits()) ||
-		(m_inputs[0]->GetYAxisUnits() != m_inputs[1]->GetYAxisUnits()) )
-	{
-		AddErrorMessage("Inconsistent units", "The inputs have different X or Y axis units");
-		SetData(nullptr, 0);
-		return;
-	}
-
-	//Add value
-	m_streams[0].m_value = GetInput(0).GetScalarValue() + GetInput(1).GetScalarValue();
+	(void) iScalar;
+	float* fin = (float*)__builtin_assume_aligned(vec->GetCpuPointer(), 16);
+	float* fdst = (float*)__builtin_assume_aligned(dst->GetCpuPointer(), 16);
+	for(size_t i=0; i<len; i++)
+		fdst[i] = fin[i] + scale;
 }
 
-void AddFilter::DoRefreshScalarVector(size_t iScalar, size_t iVector)
-{
-	m_streams[0].m_stype = Stream::STREAM_TYPE_ANALOG;
-
-	float scale = GetInput(iScalar).GetScalarValue();
-	auto din = GetInputWaveform(iVector);
-	if(!din)
-	{
-		if(!GetInput(0))
-			AddErrorMessage("Missing inputs", "No signal input connected");
-		else if(!GetInputWaveform(0))
-			AddErrorMessage("Missing inputs", "No waveform available at input");
-
-		SetData(nullptr, 0);
-		return;
-	}
-	din->PrepareForCpuAccess();
-	auto len = din->size();
-
-	//Set up units and complain if they're inconsistent
-	SetYAxisUnits(m_inputs[0]->GetYAxisUnits(), 0);
-	m_xAxisUnit = m_inputs[0]->GetXAxisUnits();
-	if( (m_xAxisUnit != m_inputs[1]->GetXAxisUnits()) ||
-		(m_inputs[0]->GetYAxisUnits() != m_inputs[1]->GetYAxisUnits()) )
-	{
-		AddErrorMessage("Inconsistent units", "The inputs have different X or Y axis units");
-		SetData(nullptr, 0);
-		return;
-	}
-
-	auto sparse = dynamic_cast<SparseAnalogWaveform*>(din);
-	auto uniform = dynamic_cast<UniformAnalogWaveform*>(din);
-
-	if(sparse)
-	{
-		//Set up the output waveform
-		auto cap = SetupSparseOutputWaveform(sparse, 0, 0, 0);
-		cap->Resize(len);
-		cap->PrepareForCpuAccess();
-
-		float* fin = (float*)__builtin_assume_aligned(sparse->m_samples.GetCpuPointer(), 16);
-		float* fdst = (float*)__builtin_assume_aligned(cap->m_samples.GetCpuPointer(), 16);
-		for(size_t i=0; i<len; i++)
-			fdst[i] = fin[i] + scale;
-
-		cap->MarkModifiedFromCpu();
-	}
-	else
-	{
-		//Set up the output waveform
-		auto cap = SetupEmptyUniformAnalogOutputWaveform(uniform, 0);
-		cap->Resize(len);
-		cap->PrepareForCpuAccess();
-
-		float* fin = (float*)__builtin_assume_aligned(uniform->m_samples.GetCpuPointer(), 16);
-		float* fdst = (float*)__builtin_assume_aligned(cap->m_samples.GetCpuPointer(), 16);
-		for(size_t i=0; i<len; i++)
-			fdst[i] = fin[i] + scale;
-
-		cap->MarkModifiedFromCpu();
-	}
-}
-
-void AddFilter::DoRefreshVectorVector(vk::raii::CommandBuffer& cmdBuf, std::shared_ptr<QueueHandle> queue)
-{
-	//Make sure we've got valid inputs
-	ClearMessages();
-	if(!VerifyAllInputsOK())
-	{
-		if(!GetInput(0) || !GetInput(1))
-			AddErrorMessage("Missing inputs", "No signal input connected");
-		else if(!GetInputWaveform(0) || !GetInputWaveform(1))
-			AddErrorMessage("Missing inputs", "No waveform available at input");
-
-		SetData(nullptr, 0);
-		return;
-	}
-
-	//Get inputs
-	auto din_p = GetInputWaveform(0);
-	auto din_n = GetInputWaveform(1);
-	auto sdin_p = dynamic_cast<SparseAnalogWaveform*>(din_p);
-	auto sdin_n = dynamic_cast<SparseAnalogWaveform*>(din_n);
-	auto udin_p = dynamic_cast<UniformAnalogWaveform*>(din_p);
-	auto udin_n = dynamic_cast<UniformAnalogWaveform*>(din_n);
-
-	//Set up units and complain if they're inconsistent
-	SetYAxisUnits(m_inputs[0]->GetYAxisUnits(), 0);
-	m_xAxisUnit = m_inputs[0]->GetXAxisUnits();
-	if( (m_xAxisUnit != m_inputs[1]->GetXAxisUnits()) ||
-		(m_inputs[0]->GetYAxisUnits() != m_inputs[1]->GetYAxisUnits()) )
-	{
-		AddErrorMessage("Inconsistent units", "The inputs have different X or Y axis units");
-		SetData(nullptr, 0);
-		return;
-	}
-
-	//If the timebases are inconsistent, warn
-	if(din_p->m_timescale != din_n->m_timescale)
-	{
-		AddWarningMessage(
-			"Inconsistent timebases",
-			"The inputs have different sample rates. This filter performs sample-wise addition and will not give the expected result.");
-	}
-
-	//We need meaningful data
-	size_t len = min(din_p->size(), din_n->size());
-
-	//Setup output waveform
-	UniformAnalogWaveform* ucap = nullptr;
-	SparseAnalogWaveform* scap = nullptr;
-	if(sdin_p && sdin_n)
-		scap = SetupSparseOutputWaveform(sdin_p, 0, 0, 0);
-	else if(udin_p && udin_n)
-	{
-		ucap = SetupEmptyUniformAnalogOutputWaveform(udin_p, 0);
-		ucap->Resize(len);
-	}
-
-	//Mixed sparse/uniform not allowed
-	else
-	{
-		AddErrorMessage("Inconsistent types", "This block does not support mixing sparse and uniform waveforms");
-		SetData(nullptr, 0);
-		return;
-	}
-
-	//Special case if input units are degrees: we want to do modular arithmetic
-	//TODO: vectorized/GPU version of this
-	if(GetYAxisUnits(0) == Unit::UNIT_DEGREES)
-	{
-		//Waveform data must be on CPU
-		din_p->PrepareForCpuAccess();
-		din_n->PrepareForCpuAccess();
-		if(scap)
-			scap->PrepareForCpuAccess();
-		else
-			ucap->PrepareForCpuAccess();
-
-		float* out = scap ? scap->m_samples.GetCpuPointer() : ucap->m_samples.GetCpuPointer();
-		float* a = sdin_p ? sdin_p->m_samples.GetCpuPointer() : udin_p->m_samples.GetCpuPointer();
-		float* b = sdin_n ? sdin_n->m_samples.GetCpuPointer() : udin_n->m_samples.GetCpuPointer();
-
-		for(size_t i=0; i<len; i++)
-		{
-			out[i] 		= a[i] + b[i];
-			if(out[i] < -180)
-				out[i] += 360;
-			if(out[i] > 180)
-				out[i] -= 360;
-		}
-
-		if(scap)
-			scap->m_samples.MarkModifiedFromCpu();
-		else
-			ucap->m_samples.MarkModifiedFromCpu();
-	}
-
-	//Just regular addition, use the GPU filter
-	else
-	{
-		cmdBuf.begin({});
-
-		m_computePipeline.BindBufferNonblocking(0, sdin_p ? sdin_p->m_samples : udin_p->m_samples, cmdBuf);
-		m_computePipeline.BindBufferNonblocking(1, sdin_n ? sdin_n->m_samples : udin_n->m_samples, cmdBuf);
-		m_computePipeline.BindBufferNonblocking(2, scap ? scap->m_samples : ucap->m_samples, cmdBuf, true);
-		const uint32_t compute_block_count = GetComputeBlockCount(len, 64);
-		m_computePipeline.Dispatch(cmdBuf, (uint32_t)len,
-			min(compute_block_count, 32768u),
-			compute_block_count / 32768 + 1);
-
-		cmdBuf.end();
-		queue->SubmitAndBlock(cmdBuf);
-
-		if(scap)
-			scap->m_samples.MarkModifiedFromGpu();
-		else
-			ucap->m_samples.MarkModifiedFromGpu();
-	}
-
-}

@@ -170,8 +170,15 @@ void ArithmeticFilter::DoRefreshScalarVector(size_t iScalar, size_t iVector)
 	cap->MarkModifiedFromCpu();
 }
 
+#include <iostream>
 void ArithmeticFilter::DoRefreshVectorVector(vk::raii::CommandBuffer& cmdBuf)
 {
+	if(!VerifyAllInputsOK())
+	{
+		AddErrorMessage("Missing input", "One or more inputs are unconnected or invalid");
+		SetData(nullptr, 0);
+		return;
+	}
 	auto din_a = GetInputWaveform(0);
 	auto din_b = GetInputWaveform(1);
 	auto sdin_a = dynamic_cast<SparseAnalogWaveform*>(din_a);
@@ -221,6 +228,7 @@ void ArithmeticFilter::DoRefreshVectorVector(vk::raii::CommandBuffer& cmdBuf)
 	} else if(udin_a && udin_b) {
 		ucap = SetupEmptyUniformAnalogOutputWaveform(udin_a, 0);
 		ucap->m_triggerPhase = max(din_a->m_triggerPhase, din_b->m_triggerPhase);
+		ucap->Resize(len);
 	} else {
 		AddErrorMessage("Inconsistent types", "Mixing sparse and uniform inputs is not supported");
 		SetData(nullptr, 0);

@@ -55,7 +55,6 @@ public:
 	virtual void Refresh(vk::raii::CommandBuffer& cmdBuf, std::shared_ptr<QueueHandle> queue) override;
 	// Hint the execution scheduler how this filter can be executed
 	virtual uint32_t GetExecutionCapabilitiesMask() override;
-	virtual std::string GetProtocolName() = 0;
 protected:
 	void DoRefreshVectorVector(vk::raii::CommandBuffer& cmdBuf);
 	void DoRefreshScalarScalar();
@@ -63,7 +62,7 @@ protected:
 
 	// Methods implemented by concrete filters
 	virtual float DoScalarScalarOp(float a, float b) = 0;
-	virtual float DoScalarVectorOp(float scale, AcceleratorBuffer<float>* vec, AcceleratorBuffer<float>* dst, size_t len, size_t iScalar) = 0;
+	virtual void DoScalarVectorOp(float scale, AcceleratorBuffer<float>* vec, AcceleratorBuffer<float>* dst, size_t len, size_t iScalar) = 0;
 
 	ComputePipeline m_computePipeline;
 };
