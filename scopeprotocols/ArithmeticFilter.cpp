@@ -1,0 +1,254 @@
+/***********************************************************************************************************************
+*                                                                                                                      *
+* libscopeprotocols                                                                                                    *
+*                                                                                                                      *
+* Copyright (c) 2012-2026 Andrew D. Zonenberg and contributors                                                         *
+* All rights reserved.                                                                                                 *
+*                                                                                                                      *
+* Redistribution and use in source and binary forms, with or without modification, are permitted provided that the     *
+* following conditions are met:                                                                                        *
+*                                                                                                                      *
+*    * Redistributions of source code must retain the above copyright notice, this list of conditions, and the         *
+*      following disclaimer.                                                                                           *
+*                                                                                                                      *
+*    * Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the       *
+*      following disclaimer in the documentation and/or other materials provided with the distribution.                *
+*                                                                                                                      *
+*    * Neither the name of the author nor the names of any contributors may be used to endorse or promote products     *
+*      derived from this software without specific prior written permission.                                           *
+*                                                                                                                      *
+* THIS SOFTWARE IS PROVIDED BY THE AUTHORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED   *
+* TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL *
+* THE AUTHORS BE HELD LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES        *
+* (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR       *
+* BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT *
+* (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE       *
+* POSSIBILITY OF SUCH DAMAGE.                                                                                          *
+*                                                                                                                      *
+***********************************************************************************************************************/
+
+#include "../scopehal/scopehal.h"
+#include "ArithmeticFilter.h"
+
+using namespace std;
+
+ArithmeticFilter::ArithmeticFilter(const string& color, const string& opName, const string& lblInA, const string& lblInB)
+	: Filter(color, CAT_MATH)
+	, m_computePipeline("shaders/" + opName + "Filter.spv", 3, sizeof(ArithmeticFilterConstants))
+{
+	AddStream(Unit(Unit::UNIT_VOLTS), "data", Stream::STREAM_TYPE_ANALOG);
+	CreateInput<InputConstraintStreamTypes>(
+		lblInA,
+		initializer_list<Stream::StreamType>
+		{
+			Stream::STREAM_TYPE_ANALOG,
+			Stream::STREAM_TYPE_ANALOG_SCALAR
+		});
+	CreateInput<InputConstraintStreamTypes>(
+		lblInB,
+		initializer_list<Stream::StreamType>
+		{
+			Stream::STREAM_TYPE_ANALOG,
+			Stream::STREAM_TYPE_ANALOG_SCALAR
+		});
+}
+
+ArithmeticFilter::~ArithmeticFilter()
+{
+}
+
+uint32_t ArithmeticFilter::GetExecutionCapabilitiesMask()
+{
+	// for now, only vector-vector is done on gpu
+	bool veca = GetInput(0).GetType() == Stream::STREAM_TYPE_ANALOG;
+	bool vecb = GetInput(1).GetType() == Stream::STREAM_TYPE_ANALOG;
+
+	// Also modulo arithmetic is not done in shader, therefore no gpu acceleration for degree
+	if(veca && vecb && (GetYAxisUnits(0) != Unit::UNIT_DEGREES)) {
+		return
+			static_cast<uint32_t>(ExecutionCapabilities::CommandBufferAppend) |
+			static_cast<uint32_t>(ExecutionCapabilities::CommandBufferTailCall) |
+			static_cast<uint32_t>(ExecutionCapabilities::VulkanOnly);
+
+	} else {
+		// The rest is done on CPU
+		return 0;
+	}
+}
+
+void ArithmeticFilter::Refresh(vk::raii::CommandBuffer& cmdBuf, [[maybe_unused]] shared_ptr<QueueHandle> queue)
+{
+	#ifdef HAVE_NVTX
+		nvtx3::scoped_range range("SubtractFilter::Refresh");
+	#endif
+	ClearMessages();
+
+	// Already set units as early as possible, so that we can spawn in our parent signals plot
+	if(GetInput(0))
+	{
+		m_xAxisUnit = m_inputs[0]->GetXAxisUnits();
+		SetYAxisUnits(m_inputs[0]->GetYAxisUnits(), 0);
+	}
+
+	bool vecA = GetInput(0).GetType() == Stream::STREAM_TYPE_ANALOG;
+	bool vecB = GetInput(1).GetType() == Stream::STREAM_TYPE_ANALOG;
+	bool scalA = GetInput(0).GetType() == Stream::STREAM_TYPE_ANALOG_SCALAR;
+	bool scalB = GetInput(1).GetType() == Stream::STREAM_TYPE_ANALOG_SCALAR;
+
+	// Ensure, that both inputs are either vector or scalar
+	if(!(vecA || scalA) || !(vecB || scalB)) {
+		AddErrorMessage("Missing input", "One or both inputs are unconnected or invalid");
+		SetData(nullptr, 0);
+		m_streams[0].m_stype = Stream::STREAM_TYPE_UNDEFINED;
+		return;
+	}
+
+	// Warn on inequal xaxis values
+	// XXX: There are propably applications, in which this is wanted. Therefore a simple warning might be enough for now
+	if(m_inputs[0]->GetXAxisUnits() != m_inputs[1]->GetXAxisUnits()) {
+		AddWarningMessage("Differing X-Axis units", "Inputs have different X-Axis units. This might be unwanted");
+	}
+	if(m_inputs[0]->GetYAxisUnits() != m_inputs[1]->GetYAxisUnits()) {
+		AddWarningMessage("Differing Y-Axis units", "Inputs have different Y-Axis units. This might be unwanted");
+	}
+
+	if(vecA && vecB)
+		this->DoRefreshVectorVector(cmdBuf);
+	else if(scalA && scalB)
+		this->DoRefreshScalarScalar();
+	else if(vecA)
+		this->DoRefreshScalarVector(1, 0);
+	else /* vecB */
+		this->DoRefreshScalarVector(0, 1);
+}
+
+void ArithmeticFilter::DoRefreshScalarScalar()
+{
+
+	this->m_streams[0].m_stype = Stream::STREAM_TYPE_ANALOG_SCALAR;
+	SetData(nullptr, 0);
+	this->m_streams[0].m_value = this->DoScalarScalarOp(GetInput(0).GetScalarValue(), GetInput(1).GetScalarValue());
+}
+
+void ArithmeticFilter::DoRefreshScalarVector(size_t iScalar, size_t iVector)
+{
+	this->m_streams[0].m_stype = Stream::STREAM_TYPE_ANALOG;
+
+	float scale = GetInput(iScalar).GetScalarValue();
+	auto din = GetInputWaveform(iVector);
+	if(!din) {
+		AddErrorMessage("Missing input", "Input vector is null or missing");
+		SetData(nullptr, 0);
+		return;
+	}
+	din->PrepareForCpuAccess();
+	auto len = din->size();
+
+	auto sparse = dynamic_cast<SparseAnalogWaveform*>(din);
+	auto uniform = dynamic_cast<UniformAnalogWaveform*>(din);
+
+	WaveformBase* cap = nullptr;
+	AcceleratorBuffer<float>* inVec = nullptr;
+	AcceleratorBuffer<float>* dstVec = nullptr;
+	if(sparse) {
+		auto sparseOut = SetupSparseOutputWaveform(sparse, 0, 0, 0);
+		inVec = &sparse->m_samples;
+		dstVec = &sparseOut->m_samples;
+		cap = sparseOut;
+	} else {
+		auto uniformOut = SetupEmptyUniformAnalogOutputWaveform(uniform, 0);
+		inVec = &uniform->m_samples;
+		dstVec = &uniformOut->m_samples;
+		cap = uniformOut;
+
+	}
+	cap->Resize(len);
+	cap->PrepareForCpuAccess();
+
+	// TODO: Shouldn't we also do this on GPU like current multiply-filter has
+	this->DoScalarVectorOp(scale, inVec, dstVec, len, iScalar);
+	cap->MarkModifiedFromCpu();
+}
+
+void ArithmeticFilter::DoRefreshVectorVector(vk::raii::CommandBuffer& cmdBuf)
+{
+	auto din_a = GetInputWaveform(0);
+	auto din_b = GetInputWaveform(1);
+	auto sdin_a = dynamic_cast<SparseAnalogWaveform*>(din_a);
+	auto sdin_b = dynamic_cast<SparseAnalogWaveform*>(din_b);
+	auto udin_a = dynamic_cast<UniformAnalogWaveform*>(din_a);
+	auto udin_b = dynamic_cast<UniformAnalogWaveform*>(din_b);
+
+	if( (m_xAxisUnit != m_inputs[1]->GetXAxisUnits()) ||
+		(m_inputs[0]->GetYAxisUnits() != m_inputs[1]->GetYAxisUnits()) )
+	{
+		AddErrorMessage("Inconsistent units", "Both inputs must have the same X and Y axis unit");
+		SetData(nullptr, 0);
+		return;
+	}
+	//If the timebases are inconsistent, warn
+	if(din_a->m_timescale != din_b->m_timescale)
+	{
+		AddWarningMessage(
+			"Inconsistent timebases",
+			"The inputs have different sample rates. This filter performs sample-wise subtraction and will not give the expected result.");
+	}
+
+	// Waveforms need the same timebase, but we can correct for triggerPhase
+	int64_t skew = llabs(din_a->m_triggerPhase - din_b->m_triggerPhase);
+
+	size_t offsetA = 0;
+	size_t offsetB = 0;
+	if(din_a->m_triggerPhase > din_b->m_triggerPhase)
+		offsetB = skew / din_b->m_timescale;
+	else
+		offsetA = skew / din_a->m_timescale;
+
+	// Incase waveforms don't overlap we can't calculate anything
+	if(offsetA > din_a->size())
+		return;
+	if(offsetB > din_b->size())
+		return;
+
+	size_t len = min(din_a->size() - offsetA, din_b->size() - offsetB);
+
+	SparseAnalogWaveform* scap = nullptr;
+	UniformAnalogWaveform* ucap = nullptr;
+
+	if(sdin_a && sdin_b) {
+		scap = SetupSparseOutputWaveform(sdin_a, 0, 0, 0);
+		scap->m_triggerPhase = max(din_a->m_triggerPhase, din_b->m_triggerPhase);
+	} else if(udin_a && udin_b) {
+		ucap = SetupEmptyUniformAnalogOutputWaveform(udin_a, 0);
+		ucap->m_triggerPhase = max(din_a->m_triggerPhase, din_b->m_triggerPhase);
+	} else {
+		AddErrorMessage("Inconsistent types", "Mixing sparse and uniform inputs is not supported");
+		SetData(nullptr, 0);
+		return;
+	}
+
+	if (false) {
+		/* TODO: Modular arithmetic possibility for sub & add */
+	} else {
+		{
+			NamedDebugRange debugRange(cmdBuf, "ArithmeticFilter");
+
+			ArithmeticFilterConstants cfg;
+			cfg.offsetA = offsetA;
+			cfg.offsetB = offsetB;
+			cfg.size = len;
+
+			m_computePipeline.BindBufferNonblocking(0, sdin_a ? sdin_a->m_samples : udin_a->m_samples, cmdBuf);
+			m_computePipeline.BindBufferNonblocking(1, sdin_b ? sdin_b->m_samples : udin_b->m_samples, cmdBuf);
+			m_computePipeline.BindBufferNonblocking(2, scap ? scap->m_samples : ucap->m_samples, cmdBuf, true);
+			const uint32_t compute_block_count = GetComputeBlockCount(len, 64);
+			m_computePipeline.Dispatch(cmdBuf, cfg,
+				min(compute_block_count, 32768u),
+				compute_block_count / 32768 + 1);
+		}
+		if(scap)
+			scap->m_samples.MarkModifiedFromGpu();
+		else
+			ucap->m_samples.MarkModifiedFromGpu();
+	}
+}
