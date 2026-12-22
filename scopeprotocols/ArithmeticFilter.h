@@ -61,8 +61,12 @@ protected:
 	void DoRefreshScalarVector(size_t iScalar, size_t iVector);
 
 	// Methods implemented by concrete filters
-	virtual float DoScalarScalarOp(float a, float b) = 0;
-	virtual void DoScalarVectorOp(float scale, AcceleratorBuffer<float>* vec, AcceleratorBuffer<float>* dst, size_t len, size_t iScalar) = 0;
+	virtual float DoScalarScalarOp(float a, float b, bool isAngular) = 0;
+	virtual void DoScalarVectorOp(float scale, AcceleratorBuffer<float>* vec, AcceleratorBuffer<float>* dst, size_t len, size_t iScalar, bool isAngular) = 0;
+	// To be set by add/sub for custom angular implementations
+	virtual bool HasAngularImplementation() = 0;
+	// Incase the operation has no angular implementation, this can just be a NOP
+	virtual void DoAngularVectorVectorOp(AcceleratorBuffer<float>& a, AcceleratorBuffer<float>& b, AcceleratorBuffer<float>& dst, size_t offsetA, size_t offsetB, size_t len) = 0;
 
 	ComputePipeline m_computePipeline;
 };

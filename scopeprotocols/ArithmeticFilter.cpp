@@ -127,7 +127,7 @@ void ArithmeticFilter::DoRefreshScalarScalar()
 
 	this->m_streams[0].m_stype = Stream::STREAM_TYPE_ANALOG_SCALAR;
 	SetData(nullptr, 0);
-	this->m_streams[0].m_value = this->DoScalarScalarOp(GetInput(0).GetScalarValue(), GetInput(1).GetScalarValue());
+	this->m_streams[0].m_value = this->DoScalarScalarOp(GetInput(0).GetScalarValue(), GetInput(1).GetScalarValue(), GetYAxisUnits(0) == Unit::UNIT_DEGREES);
 }
 
 void ArithmeticFilter::DoRefreshScalarVector(size_t iScalar, size_t iVector)
@@ -166,11 +166,10 @@ void ArithmeticFilter::DoRefreshScalarVector(size_t iScalar, size_t iVector)
 	cap->PrepareForCpuAccess();
 
 	// TODO: Shouldn't we also do this on GPU like current multiply-filter has
-	this->DoScalarVectorOp(scale, inVec, dstVec, len, iScalar);
+	this->DoScalarVectorOp(scale, inVec, dstVec, len, iScalar, GetYAxisUnits(0) == Unit::UNIT_DEGREES);
 	cap->MarkModifiedFromCpu();
 }
 
-#include <iostream>
 void ArithmeticFilter::DoRefreshVectorVector(vk::raii::CommandBuffer& cmdBuf)
 {
 	if(!VerifyAllInputsOK())
@@ -235,8 +234,22 @@ void ArithmeticFilter::DoRefreshVectorVector(vk::raii::CommandBuffer& cmdBuf)
 		return;
 	}
 
-	if (false) {
-		/* TODO: Modular arithmetic possibility for sub & add */
+	if (this->HasAngularImplementation() && GetYAxisUnits(0) == Unit::UNIT_DEGREES) {
+		din_a->PrepareForCpuAccess();
+		din_b->PrepareForCpuAccess();
+		if(scap)
+			scap->PrepareForCpuAccess();
+		else
+			ucap->PrepareForCpuAccess();
+		// TODO: Child classes implementation
+		AcceleratorBuffer<float>& vecA = sdin_a ? sdin_a->m_samples : udin_a->m_samples;
+		AcceleratorBuffer<float>& vecB = sdin_b ? sdin_b->m_samples : udin_b->m_samples;
+		AcceleratorBuffer<float>& vecDst = scap ? scap->m_samples : ucap->m_samples;
+		this->DoAngularVectorVectorOp(vecA, vecB, vecDst, offsetA, offsetB, len);
+		if(scap)
+			scap->m_samples.MarkModifiedFromGpu();
+		else
+			ucap->m_samples.MarkModifiedFromGpu();
 	} else {
 		{
 			NamedDebugRange debugRange(cmdBuf, "ArithmeticFilter");
