@@ -34,7 +34,7 @@ using namespace std;
 
 ArithmeticFilter::ArithmeticFilter(const string& color, const string& opName, const string& lblInA, const string& lblInB)
 	: Filter(color, CAT_MATH)
-	, m_computePipeline("shaders/" + opName + "Filter.spv", 3, sizeof(ArithmeticFilterConstants))
+	, m_computePipeline("shaders/" + opName + "VectorVector.spv", 3, sizeof(ArithmeticFilterConstants))
 {
 	AddStream(Unit(Unit::UNIT_VOLTS), "data", Stream::STREAM_TYPE_ANALOG);
 	CreateInput<InputConstraintStreamTypes>(
@@ -117,9 +117,9 @@ void ArithmeticFilter::Refresh(vk::raii::CommandBuffer& cmdBuf, [[maybe_unused]]
 	else if(scalA && scalB)
 		this->DoRefreshScalarScalar();
 	else if(vecA)
-		this->DoRefreshScalarVector(1, 0);
+		this->DoRefreshScalarVector(cmdBuf, 1, 0);
 	else /* vecB */
-		this->DoRefreshScalarVector(0, 1);
+		this->DoRefreshScalarVector(cmdBuf, 0, 1);
 }
 
 void ArithmeticFilter::DoRefreshScalarScalar()
@@ -130,7 +130,7 @@ void ArithmeticFilter::DoRefreshScalarScalar()
 	this->m_streams[0].m_value = this->DoScalarScalarOp(GetInput(0).GetScalarValue(), GetInput(1).GetScalarValue(), GetYAxisUnits(0) == Unit::UNIT_DEGREES);
 }
 
-void ArithmeticFilter::DoRefreshScalarVector(size_t iScalar, size_t iVector)
+void ArithmeticFilter::DoRefreshScalarVector(vk::raii::CommandBuffer& cmdBuf, size_t iScalar, size_t iVector)
 {
 	this->m_streams[0].m_stype = Stream::STREAM_TYPE_ANALOG;
 

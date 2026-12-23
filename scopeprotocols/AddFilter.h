@@ -51,7 +51,6 @@ protected:
 	virtual bool HasAngularImplementation() override { return true; }
 	virtual float DoScalarScalarOp(float a, float b, bool isAngular) override;
 	virtual void DoScalarVectorOp(float scale, AcceleratorBuffer<float>* vec, AcceleratorBuffer<float>* dst, size_t len, size_t iScalar, bool isAngular) override;
-	// Incase the operation has no angular implementation, this can just be a NOP
 	virtual void DoAngularVectorVectorOp(AcceleratorBuffer<float>& a, AcceleratorBuffer<float>& b, AcceleratorBuffer<float>& dst, size_t offsetA, size_t offsetB, size_t len) override;
 };
 

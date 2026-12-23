@@ -31,7 +31,7 @@ add_compute_shaders(
 	SOURCES
 		ACRMS.glsl
 		ACRMS_Trend.glsl
-		AddFilter.glsl
+		AddVectorVector.glsl
 		BaseMeasurement_FirstPass.glsl
 		BaseMeasurement_FinalPass.glsl
 		BlackmanHarrisWindow.glsl
@@ -101,7 +101,7 @@ add_compute_shaders(
 		PRBS31.glsl
 		PRBS31Checker.glsl
 		SpectrogramPostprocess.glsl
-		SubtractFilter.glsl
+		SubtractVectorVector.glsl
 		SubtractOutOfPlace.glsl
 		SubtractVectorScalar.glsl
 		TIEMeasurement_FirstPass.glsl

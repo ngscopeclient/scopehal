@@ -58,7 +58,7 @@ public:
 protected:
 	void DoRefreshVectorVector(vk::raii::CommandBuffer& cmdBuf);
 	void DoRefreshScalarScalar();
-	void DoRefreshScalarVector(size_t iScalar, size_t iVector);
+	virtual void DoRefreshScalarVector(vk::raii::CommandBuffer& cmdBuf, size_t iScalar, size_t iVector);
 
 	// Methods implemented by concrete filters
 	virtual float DoScalarScalarOp(float a, float b, bool isAngular) = 0;
