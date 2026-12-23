@@ -197,7 +197,7 @@ void ArithmeticFilter::DoRefreshVectorVector(vk::raii::CommandBuffer& cmdBuf)
 	{
 		AddWarningMessage(
 			"Inconsistent timebases",
-			"The inputs have different sample rates. This filter performs sample-wise subtraction and will not give the expected result.");
+			"The inputs have different sample rates. This filter performs sample-wise operation and will not give the expected result.");
 	}
 
 	// Waveforms need the same timebase, but we can correct for triggerPhase
@@ -241,15 +241,16 @@ void ArithmeticFilter::DoRefreshVectorVector(vk::raii::CommandBuffer& cmdBuf)
 			scap->PrepareForCpuAccess();
 		else
 			ucap->PrepareForCpuAccess();
-		// TODO: Child classes implementation
+
 		AcceleratorBuffer<float>& vecA = sdin_a ? sdin_a->m_samples : udin_a->m_samples;
 		AcceleratorBuffer<float>& vecB = sdin_b ? sdin_b->m_samples : udin_b->m_samples;
 		AcceleratorBuffer<float>& vecDst = scap ? scap->m_samples : ucap->m_samples;
 		this->DoAngularVectorVectorOp(vecA, vecB, vecDst, offsetA, offsetB, len);
+
 		if(scap)
-			scap->m_samples.MarkModifiedFromGpu();
+			scap->m_samples.MarkModifiedFromCpu();
 		else
-			ucap->m_samples.MarkModifiedFromGpu();
+			ucap->m_samples.MarkModifiedFromCpu();
 	} else {
 		{
 			NamedDebugRange debugRange(cmdBuf, "ArithmeticFilter");
