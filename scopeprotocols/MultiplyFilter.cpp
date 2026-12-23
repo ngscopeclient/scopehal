@@ -111,3 +111,21 @@ float MultiplyFilter::DoScalarScalarOp(float a, float b, bool isAngular)
 	(void) isAngular;
 	return a * b;
 }
+
+uint32_t MultiplyFilter::GetExecutionCapabilitiesMask()
+{
+	// for now, only vector-vector is done on gpu
+	bool veca = GetInput(0).GetType() == Stream::STREAM_TYPE_ANALOG;
+	bool vecb = GetInput(1).GetType() == Stream::STREAM_TYPE_ANALOG;
+
+	if(veca || vecb) {
+		return
+			static_cast<uint32_t>(ExecutionCapabilities::CommandBufferAppend) |
+			static_cast<uint32_t>(ExecutionCapabilities::CommandBufferTailCall) |
+			static_cast<uint32_t>(ExecutionCapabilities::VulkanOnly);
+
+	} else {
+		// The rest is done on CPU
+		return 0;
+	}
+}

@@ -64,7 +64,7 @@ uint32_t ArithmeticFilter::GetExecutionCapabilitiesMask()
 	bool vecb = GetInput(1).GetType() == Stream::STREAM_TYPE_ANALOG;
 
 	// Also modulo arithmetic is not done in shader, therefore no gpu acceleration for degree
-	if(veca && vecb && (GetYAxisUnits(0) != Unit::UNIT_DEGREES)) {
+	if(veca && vecb && ((!HasAngularImplementation()) || GetYAxisUnits(0) != Unit::UNIT_DEGREES)) {
 		return
 			static_cast<uint32_t>(ExecutionCapabilities::CommandBufferAppend) |
 			static_cast<uint32_t>(ExecutionCapabilities::CommandBufferTailCall) |

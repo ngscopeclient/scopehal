@@ -58,6 +58,7 @@ protected:
 		vk::raii::CommandBuffer& cmdBuf,
 		size_t iScalar,
 		size_t iVector) override;
+	virtual uint32_t GetExecutionCapabilitiesMask() override;
 
 	ComputePipeline m_multiplyByConstantPipeline;
 
