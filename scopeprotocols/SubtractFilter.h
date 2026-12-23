@@ -35,35 +35,24 @@
 #ifndef SubtractFilter_h
 #define SubtractFilter_h
 
-class QueueHandle;
+#include "ArithmeticFilter.h"
 
-class SubtractFilterConstants
-{
-public:
-	uint32_t offsetP;
-	uint32_t offsetN;
-	uint32_t size;
-};
-
-class SubtractFilter : public Filter
+class SubtractFilter : public ArithmeticFilter
 {
 public:
 	SubtractFilter(const std::string& color);
 	~SubtractFilter();
-
-	virtual void Refresh(vk::raii::CommandBuffer& cmdBuf, std::shared_ptr<QueueHandle> queue) override;
-	virtual uint32_t GetExecutionCapabilitiesMask() override;
 
 	static std::string GetProtocolName();
 
 	PROTOCOL_DECODER_INITPROC(SubtractFilter)
 
 protected:
-	void DoRefreshVectorVector(vk::raii::CommandBuffer& cmdBuf);
-	void DoRefreshScalarScalar();
-	void DoRefreshScalarVector(size_t iScalar, size_t iVector);
-
-	ComputePipeline m_computePipeline;
+	virtual bool HasAngularImplementation() override { return true; }
+	virtual float DoScalarScalarOp(float a, float b, bool isAngular) override;
+	virtual void DoScalarVectorOp(float scale, AcceleratorBuffer<float>* vec, AcceleratorBuffer<float>* dst, size_t len, size_t iScalar, bool isAngular) override;
+	// Incase the operation has no angular implementation, this can just be a NOP
+	virtual void DoAngularVectorVectorOp(AcceleratorBuffer<float>& a, AcceleratorBuffer<float>& b, AcceleratorBuffer<float>& dst, size_t offsetA, size_t offsetB, size_t len) override;
 };
 
 #endif

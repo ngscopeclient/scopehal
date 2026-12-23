@@ -93,7 +93,7 @@ void AddFilter::DoAngularVectorVectorOp(AcceleratorBuffer<float>& vecA, Accelera
 
 		for(size_t i=0; i<len; i++)
 		{
-			out[i] 		= a[i + offsetA] + b[i + offsetB];
+			out[i] = a[i + offsetA] + b[i + offsetB];
 			if(out[i] < -180)
 				out[i] += 360;
 			if(out[i] > 180)
