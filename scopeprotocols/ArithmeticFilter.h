@@ -40,10 +40,16 @@ class QueueHandle;
 
 struct ArithmeticFilterConstants
 {
-	public:
-		uint32_t offsetA;
-		uint32_t offsetB;
-		uint32_t size;
+	uint32_t offsetA;
+	uint32_t offsetB;
+	uint32_t size;
+};
+
+struct ArithmeticScalarVectorConstants
+{
+	uint32_t	size;
+	float		scale;
+	uint32_t    iScalar;
 };
 
 class ArithmeticFilter : public Filter
@@ -62,13 +68,14 @@ protected:
 
 	// Methods implemented by concrete filters
 	virtual float DoScalarScalarOp(float a, float b, bool isAngular) = 0;
-	virtual void DoScalarVectorOp(float scale, AcceleratorBuffer<float>* vec, AcceleratorBuffer<float>* dst, size_t len, size_t iScalar, bool isAngular) = 0;
+
 	// To be set by add/sub for custom angular implementations
 	virtual bool HasAngularImplementation() = 0;
-	// Incase the operation has no angular implementation, this can just be a NOP
 	virtual void DoAngularVectorVectorOp(AcceleratorBuffer<float>& a, AcceleratorBuffer<float>& b, AcceleratorBuffer<float>& dst, size_t offsetA, size_t offsetB, size_t len) = 0;
+	virtual void DoAngularScalarVectorOp(AcceleratorBuffer<float>& dst, AcceleratorBuffer<float>& vec, float scale, size_t len, size_t iScalar) = 0;
 
-	ComputePipeline m_computePipeline;
+	ComputePipeline m_computePipelineVectorVector;
+	ComputePipeline m_computePipelineScalarVector;
 };
 
 #endif

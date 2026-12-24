@@ -31,6 +31,7 @@ add_compute_shaders(
 	SOURCES
 		ACRMS.glsl
 		ACRMS_Trend.glsl
+		AddScalarVector.glsl
 		AddVectorVector.glsl
 		BaseMeasurement_FirstPass.glsl
 		BaseMeasurement_FinalPass.glsl
@@ -81,7 +82,7 @@ add_compute_shaders(
 		Magnitude.glsl
 		MovingAverageFilter_Sparse.glsl
 		MovingAverageFilter_Uniform.glsl
-		MultiplyByConstant.glsl
+		MultiplyScalarVector.glsl
 		MultiplyVectorVector.glsl
 		NoiseFilter.glsl
 		PAMEdgeDetector_InitialMerge.glsl
@@ -101,6 +102,7 @@ add_compute_shaders(
 		PRBS31.glsl
 		PRBS31Checker.glsl
 		SpectrogramPostprocess.glsl
+		SubtractScalarVector.glsl
 		SubtractVectorVector.glsl
 		SubtractOutOfPlace.glsl
 		SubtractVectorScalar.glsl

@@ -40,8 +40,6 @@
 class MultiplyByConstantConstants
 {
 public:
-	uint32_t	size;
-	float		scale;
 };
 
 class MultiplyFilter : public ArithmeticFilter
@@ -54,20 +52,11 @@ public:
 	PROTOCOL_DECODER_INITPROC(MultiplyFilter)
 
 protected:
-	virtual void DoRefreshScalarVector(
-		vk::raii::CommandBuffer& cmdBuf,
-		size_t iScalar,
-		size_t iVector) override;
-	virtual uint32_t GetExecutionCapabilitiesMask() override;
-
-	ComputePipeline m_multiplyByConstantPipeline;
-
 	virtual float DoScalarScalarOp(float a, float b, bool isAngular) override;
 
 	virtual bool HasAngularImplementation() override { return false; }
 	virtual void DoAngularVectorVectorOp(AcceleratorBuffer<float>& a, AcceleratorBuffer<float>& b, AcceleratorBuffer<float>& dst, size_t offsetA, size_t offsetB, size_t len) override {(void) a; (void) b; (void) dst; (void) offsetA; (void) offsetB; (void) len;}
-	// Is already GPU accelerator by override, therefore never called
-	virtual void DoScalarVectorOp(float scale, AcceleratorBuffer<float>* vec, AcceleratorBuffer<float>* dst, size_t len, size_t iScalar, bool isAngular) override {(void) scale; (void) vec; (void) dst; (void) len; (void) iScalar; (void) isAngular;}
+	virtual void DoAngularScalarVectorOp(AcceleratorBuffer<float>& dst, AcceleratorBuffer<float>& vec, float scale, size_t len, size_t iScalar) override {(void) dst; (void) vec; (void) scale; (void) len; (void) iScalar; }
 };
 
 #endif

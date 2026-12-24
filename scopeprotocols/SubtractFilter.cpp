@@ -66,30 +66,6 @@ float SubtractFilter::DoScalarScalarOp(float a, float b, bool isAngular)
 	return x;
 }
 
-void SubtractFilter::DoScalarVectorOp(float scale, AcceleratorBuffer<float>* vec, AcceleratorBuffer<float>* dst, size_t len, size_t iScalar, bool isAngular)
-{
-	(void) iScalar;
-	float* fin = (float*)__builtin_assume_aligned(vec->GetCpuPointer(), 16);
-	float* fdst = (float*)__builtin_assume_aligned(dst->GetCpuPointer(), 16);
-
-	if(iScalar == 0) {
-		for(size_t i=0; i<len; i++)
-			fdst[i] = scale - fin[i];
-	} else {
-		for(size_t i=0; i<len; i++)
-			fdst[i] = fin[i] - scale;
-	}
-
-	if(isAngular) {
-		for(size_t i=0; i<len; i++) {
-			if(fdst[i] < -180)
-				fdst[i] += 360;
-			if(fdst[i] > 180)
-				fdst[i] -= 360;
-		}
-	}
-}
-
 void SubtractFilter::DoAngularVectorVectorOp(AcceleratorBuffer<float>& vecA, AcceleratorBuffer<float>& vecB, AcceleratorBuffer<float>& dst, size_t offsetA, size_t offsetB, size_t len)
 {
 		float* out = dst.GetCpuPointer();
@@ -104,4 +80,24 @@ void SubtractFilter::DoAngularVectorVectorOp(AcceleratorBuffer<float>& vecA, Acc
 			if(out[i] > 180)
 				out[i] -= 360;
 		}
+}
+void SubtractFilter::DoAngularScalarVectorOp(AcceleratorBuffer<float>& dst, AcceleratorBuffer<float>& vec, float scale, size_t len, size_t iScalar)
+{
+	float* fin = (float*)__builtin_assume_aligned(vec.GetCpuPointer(), 16);
+	float* fdst = (float*)__builtin_assume_aligned(dst.GetCpuPointer(), 16);
+
+	if(iScalar == 0) {
+		for(size_t i=0; i<len; i++)
+			fdst[i] = scale - fin[i];
+	} else {
+		for(size_t i=0; i<len; i++)
+			fdst[i] = fin[i] - scale;
+	}
+
+	for(size_t i=0; i<len; i++) {
+		if(fdst[i] < -180)
+			fdst[i] += 360;
+		if(fdst[i] > 180)
+			fdst[i] -= 360;
+	}
 }
