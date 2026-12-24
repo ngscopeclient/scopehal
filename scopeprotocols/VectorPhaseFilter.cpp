@@ -96,23 +96,30 @@ void VectorPhaseFilter::Refresh(vk::raii::CommandBuffer& cmdBuf, shared_ptr<Queu
 		m_streams[0].m_value = atan2(GetInput(0).GetScalarValue(),GetInput(1).GetScalarValue())*cfg.scale;
 		return;
 
-	}else if(veca ^ vecb){
+	}
+	else if(veca ^ vecb)
+	{
 		// One vector and one scalar
 		// Or one scalar and one not connected.
 
-		if(veca && !GetInput(0)){
+		if(veca && !GetInput(0))
+		{
 			// No signal on A
 			AddErrorMessage("Missing inputs", string("No signal input connected to ") + m_inputs[0]->m_name );
-		}else if(vecb && !GetInput(1)){
+		}
+		else if(vecb && !GetInput(1))
+		{
 			// No signal on B
 			AddErrorMessage("Missing inputs", string("No signal input connected to ") + m_inputs[1]->m_name );
-		}else{
+		}
+		else
+		{
 			// One scalar and one vector input.
-		AddErrorMessage(
-			"Inconsistent input types",
-			"Both inputs must be uniform analog or analog scalars. mixing is not possible");
-		SetData(nullptr, 0);
-		return;
+			AddErrorMessage(
+				"Inconsistent input types",
+				"Both inputs must be uniform analog or analog scalars. mixing is not possible");
+			SetData(nullptr, 0);
+			return;
 		}
 
 

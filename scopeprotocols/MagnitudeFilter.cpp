@@ -90,7 +90,8 @@ void MagnitudeFilter::Refresh(
 	bool vecb = GetInput(1).GetType() == Stream::STREAM_TYPE_ANALOG;
 
 
-	if(!veca && !vecb){
+	if(!veca && !vecb)
+	{
 		// Process scalar maths
 		m_streams[0].m_stype = Stream::STREAM_TYPE_ANALOG_SCALAR;
 		SetData(nullptr, 0);
@@ -109,20 +110,27 @@ void MagnitudeFilter::Refresh(
 		m_streams[0].m_value = sqrt(pow(GetInput(0).GetScalarValue(),2) + pow(GetInput(1).GetScalarValue(),2));
 		return;
 
-	}else if(veca ^ vecb){
+	}
+	else if(veca ^ vecb)
+	{
 
-		if(veca && !GetInput(0)){
+		if(veca && !GetInput(0))
+		{
 			// No signal on A
 			AddErrorMessage("Missing inputs", string("No signal input connected to ") + m_inputs[0]->m_name );
-		}else if(vecb && !GetInput(1)){
+		}
+		else if(vecb && !GetInput(1))
+		{
 			// No signal on B
 			AddErrorMessage("Missing inputs", string("No signal input connected to ") + m_inputs[1]->m_name );
-		}else{
+		}
+		else
+		{
 			// One scalar and one vector input.
-		AddErrorMessage(
-			"Inconsistent input types",
-			"Both inputs must be sparse analog, uniform analog, or analog scalars. mixing is not possible");
-		return;
+			AddErrorMessage(
+				"Inconsistent input types",
+				"Both inputs must be sparse analog, uniform analog, or analog scalars. mixing is not possible");
+			return;
 		}
 
 
