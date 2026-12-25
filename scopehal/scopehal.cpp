@@ -1188,3 +1188,25 @@ void FillRandomWaveform(UniformAnalogWaveform* wfm, minstd_rand& rng, size_t siz
 	if(wfm->m_timescale == 0)
 		wfm->m_timescale = 1000;
 }
+/**
+	@brief Fills a waveform with random content, uniformly distributed from fmin to fmax (mostly used for testing)
+ */
+void FillRandomWaveform(SparseAnalogWaveform* wfm, minstd_rand& rng, size_t size, float fmin, float fmax)
+{
+	auto rdist = uniform_real_distribution<float>(fmin, fmax);
+
+	wfm->PrepareForCpuAccess();
+	wfm->Resize(size);
+
+	for(size_t i=0; i<size; i++) {
+		wfm->m_offsets[i] = static_cast<float>(i);
+		wfm->m_durations[i] = static_cast<float>(1);
+		wfm->m_samples[i] = rdist(rng);
+	}
+
+	wfm->MarkModifiedFromCpu();
+
+	wfm->m_revision ++;
+	if(wfm->m_timescale == 0)
+		wfm->m_timescale = 1000;
+}
