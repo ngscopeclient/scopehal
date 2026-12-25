@@ -32,7 +32,8 @@
 
 using namespace std;
 
-ArithmeticFilter::ArithmeticFilter(const string& color, const string& opName, const string& lblInA, const string& lblInB)
+ArithmeticFilter::ArithmeticFilter(
+	const string& color, const string& opName, const string& lblInA, const string& lblInB)
 	: Filter(color, CAT_MATH)
 	, m_computePipelineVectorVector("shaders/" + opName + "VectorVector.spv", 3, sizeof(ArithmeticFilterConstants))
 	, m_computePipelineScalarVector("shaders/" + opName + "ScalarVector.spv", 2, sizeof(ArithmeticScalarVectorConstants))
@@ -68,22 +69,25 @@ uint32_t ArithmeticFilter::GetExecutionCapabilitiesMask()
 	if(HasAngularImplementation() && GetYAxisUnits(0) == Unit::UNIT_DEGREES)
 		return 0;
 
-	if(veca || vecb) {
+	if(veca || vecb)
+	{
 		return
 			static_cast<uint32_t>(ExecutionCapabilities::CommandBufferAppend) |
 			static_cast<uint32_t>(ExecutionCapabilities::CommandBufferTailCall) |
 			static_cast<uint32_t>(ExecutionCapabilities::VulkanOnly);
-	} else {
-		// The rest is done on CPU
+	}
+	else
+	{
+		// scalar-scalar is done on CPU
 		return 0;
 	}
 }
 
 void ArithmeticFilter::Refresh(vk::raii::CommandBuffer& cmdBuf, [[maybe_unused]] shared_ptr<QueueHandle> queue)
 {
-	#ifdef HAVE_NVTX
-		nvtx3::scoped_range range("SubtractFilter::Refresh");
-	#endif
+#ifdef HAVE_NVTX
+	nvtx3::scoped_range range("SubtractFilter::Refresh");
+#endif
 	ClearMessages();
 
 	// Already set units as early as possible, so that we can spawn in our parent signals plot
@@ -99,7 +103,8 @@ void ArithmeticFilter::Refresh(vk::raii::CommandBuffer& cmdBuf, [[maybe_unused]]
 	bool scalB = GetInput(1).GetType() == Stream::STREAM_TYPE_ANALOG_SCALAR;
 
 	// Ensure, that both inputs are either vector or scalar
-	if(!(vecA || scalA) || !(vecB || scalB)) {
+	if(!(vecA || scalA) || !(vecB || scalB))
+	{
 		AddErrorMessage("Missing input", "One or both inputs are unconnected or invalid");
 		SetData(nullptr, 0);
 		m_streams[0].m_stype = Stream::STREAM_TYPE_UNDEFINED;
@@ -107,7 +112,8 @@ void ArithmeticFilter::Refresh(vk::raii::CommandBuffer& cmdBuf, [[maybe_unused]]
 	}
 
 	// Warn on inequal Y-axis values
-	if(m_inputs[0]->GetYAxisUnits() != m_inputs[1]->GetYAxisUnits()) {
+	if(m_inputs[0]->GetYAxisUnits() != m_inputs[1]->GetYAxisUnits())
+	{
 		AddWarningMessage("Differing Y-Axis units", "Inputs have different Y-Axis units. This might be unwanted");
 	}
 
@@ -123,10 +129,10 @@ void ArithmeticFilter::Refresh(vk::raii::CommandBuffer& cmdBuf, [[maybe_unused]]
 
 void ArithmeticFilter::DoRefreshScalarScalar()
 {
-
 	this->m_streams[0].m_stype = Stream::STREAM_TYPE_ANALOG_SCALAR;
 	SetData(nullptr, 0);
-	this->m_streams[0].m_value = this->DoScalarScalarOp(GetInput(0).GetScalarValue(), GetInput(1).GetScalarValue(), GetYAxisUnits(0), GetYAxisUnits(1));
+	this->m_streams[0].m_value = this->DoScalarScalarOp(
+		GetInput(0).GetScalarValue(), GetInput(1).GetScalarValue(), GetYAxisUnits(0), GetYAxisUnits(1));
 }
 
 void ArithmeticFilter::DoRefreshScalarVector(vk::raii::CommandBuffer& cmdBuf, size_t iScalar, size_t iVector)
@@ -136,7 +142,8 @@ void ArithmeticFilter::DoRefreshScalarVector(vk::raii::CommandBuffer& cmdBuf, si
 	float scale = GetInput(iScalar).GetScalarValue();
 	auto din = GetInputWaveform(iVector);
 
-	if(din == nullptr) {
+	if(din == nullptr)
+	{
 		AddErrorMessage("Missing input", "One or both inputs are unconnected or invalid");
 		SetData(nullptr, 0);
 		m_streams[0].m_stype = Stream::STREAM_TYPE_UNDEFINED;
@@ -149,25 +156,35 @@ void ArithmeticFilter::DoRefreshScalarVector(vk::raii::CommandBuffer& cmdBuf, si
 
 	SparseAnalogWaveform* scap = nullptr;
 	UniformAnalogWaveform* ucap = nullptr;
-	if(sparse) {
+	if(sparse)
+	{
 		scap = SetupSparseOutputWaveform(sparse, 0, 0, 0);
-	} else {
+	}
+	else
+	{
 		ucap = SetupEmptyUniformAnalogOutputWaveform(uniform, 0);
 		ucap->Resize(len);
 	}
 
-	if(this->HasAngularImplementation() && GetYAxisUnits(0) == Unit::UNIT_DEGREES) {
+	if(this->HasAngularImplementation() && GetYAxisUnits(0) == Unit::UNIT_DEGREES)
+	{
 		din->PrepareForCpuAccess();
 		if(scap)
 			scap->PrepareForCpuAccess();
 		else
 			ucap->PrepareForCpuAccess();
-		this->DoAngularScalarVectorOp(scap ? scap->m_samples : ucap->m_samples, sparse ? sparse->m_samples : uniform->m_samples, scale, len, iScalar);
+		this->DoAngularScalarVectorOp(scap ? scap->m_samples : ucap->m_samples,
+			sparse ? sparse->m_samples : uniform->m_samples,
+			scale,
+			len,
+			iScalar);
 		if(scap)
 			scap->MarkModifiedFromCpu();
 		else
 			ucap->MarkModifiedFromCpu();
-	} else {
+	}
+	else
+	{
 		// otherwise gpu
 		din->PrepareForGpuAccess();
 		if(scap)
@@ -183,12 +200,13 @@ void ArithmeticFilter::DoRefreshScalarVector(vk::raii::CommandBuffer& cmdBuf, si
 			cfg.scale = GetInput(iScalar).GetScalarValue();
 			cfg.iScalar = iScalar;
 
-			m_computePipelineScalarVector.BindBufferNonblocking(0, sparse ? sparse->m_samples : uniform->m_samples, cmdBuf);
-			m_computePipelineScalarVector.BindBufferNonblocking(1, scap ? scap->m_samples : ucap->m_samples, cmdBuf, true);
+			m_computePipelineScalarVector.BindBufferNonblocking(
+				0, sparse ? sparse->m_samples : uniform->m_samples, cmdBuf);
+			m_computePipelineScalarVector.BindBufferNonblocking(
+				1, scap ? scap->m_samples : ucap->m_samples, cmdBuf, true);
 			const uint32_t compute_block_count = GetComputeBlockCount(len, 64);
-			m_computePipelineScalarVector.Dispatch(cmdBuf, cfg,
-				min(compute_block_count, 32768u),
-				compute_block_count / 32768 + 1);
+			m_computePipelineScalarVector.Dispatch(
+				cmdBuf, cfg, min(compute_block_count, 32768u), compute_block_count / 32768 + 1);
 		}
 		if(scap)
 			scap->m_samples.MarkModifiedFromGpu();
@@ -206,14 +224,16 @@ void ArithmeticFilter::DoRefreshVectorVector(vk::raii::CommandBuffer& cmdBuf)
 	auto udin_a = dynamic_cast<UniformAnalogWaveform*>(din_a);
 	auto udin_b = dynamic_cast<UniformAnalogWaveform*>(din_b);
 
-	if(din_a == nullptr || din_b == nullptr) {
+	if(din_a == nullptr || din_b == nullptr)
+	{
 		AddErrorMessage("Missing input", "One or both inputs are unconnected or invalid");
 		SetData(nullptr, 0);
 		m_streams[0].m_stype = Stream::STREAM_TYPE_UNDEFINED;
 		return;
 	}
 
-	if(m_inputs[0]->GetXAxisUnits() != m_inputs[1]->GetXAxisUnits()) {
+	if(m_inputs[0]->GetXAxisUnits() != m_inputs[1]->GetXAxisUnits())
+	{
 		AddErrorMessage("Differing X-Axis units", "Inputs must have same X-Axis units.");
 		SetData(nullptr, 0);
 		return;
@@ -221,8 +241,7 @@ void ArithmeticFilter::DoRefreshVectorVector(vk::raii::CommandBuffer& cmdBuf)
 	//If the timebases are inconsistent, warn
 	if(din_a->m_timescale != din_b->m_timescale)
 	{
-		AddWarningMessage(
-			"Inconsistent timebases",
+		AddWarningMessage("Inconsistent timebases",
 			"The inputs have different sample rates. This filter performs sample-wise operation and will not give the expected result.");
 	}
 
@@ -247,20 +266,26 @@ void ArithmeticFilter::DoRefreshVectorVector(vk::raii::CommandBuffer& cmdBuf)
 	SparseAnalogWaveform* scap = nullptr;
 	UniformAnalogWaveform* ucap = nullptr;
 
-	if(sdin_a && sdin_b) {
+	if(sdin_a && sdin_b)
+	{
 		scap = SetupSparseOutputWaveform(sdin_a, 0, 0, 0);
 		scap->m_triggerPhase = max(din_a->m_triggerPhase, din_b->m_triggerPhase);
-	} else if(udin_a && udin_b) {
+	}
+	else if(udin_a && udin_b)
+	{
 		ucap = SetupEmptyUniformAnalogOutputWaveform(udin_a, 0);
 		ucap->m_triggerPhase = max(din_a->m_triggerPhase, din_b->m_triggerPhase);
 		ucap->Resize(len);
-	} else {
+	}
+	else
+	{
 		AddErrorMessage("Inconsistent types", "Mixing sparse and uniform inputs is not supported");
 		SetData(nullptr, 0);
 		return;
 	}
 
-	if (this->HasAngularImplementation() && GetYAxisUnits(0) == Unit::UNIT_DEGREES) {
+	if(this->HasAngularImplementation() && GetYAxisUnits(0) == Unit::UNIT_DEGREES)
+	{
 		din_a->PrepareForCpuAccess();
 		din_b->PrepareForCpuAccess();
 		if(scap)
@@ -277,7 +302,9 @@ void ArithmeticFilter::DoRefreshVectorVector(vk::raii::CommandBuffer& cmdBuf)
 			scap->m_samples.MarkModifiedFromCpu();
 		else
 			ucap->m_samples.MarkModifiedFromCpu();
-	} else {
+	}
+	else
+	{
 		din_a->PrepareForGpuAccess();
 		din_b->PrepareForGpuAccess();
 		if(scap)
@@ -292,19 +319,23 @@ void ArithmeticFilter::DoRefreshVectorVector(vk::raii::CommandBuffer& cmdBuf)
 			cfg.offsetB = offsetB;
 			cfg.size = len;
 
-			m_computePipelineVectorVector.BindBufferNonblocking(0, sdin_a ? sdin_a->m_samples : udin_a->m_samples, cmdBuf);
-			m_computePipelineVectorVector.BindBufferNonblocking(1, sdin_b ? sdin_b->m_samples : udin_b->m_samples, cmdBuf);
-			m_computePipelineVectorVector.BindBufferNonblocking(2, scap ? scap->m_samples : ucap->m_samples, cmdBuf, true);
+			m_computePipelineVectorVector.BindBufferNonblocking(
+				0, sdin_a ? sdin_a->m_samples : udin_a->m_samples, cmdBuf);
+			m_computePipelineVectorVector.BindBufferNonblocking(
+				1, sdin_b ? sdin_b->m_samples : udin_b->m_samples, cmdBuf);
+			m_computePipelineVectorVector.BindBufferNonblocking(
+				2, scap ? scap->m_samples : ucap->m_samples, cmdBuf, true);
 			const uint32_t compute_block_count = GetComputeBlockCount(len, 64);
-			m_computePipelineVectorVector.Dispatch(cmdBuf, cfg,
-				min(compute_block_count, 32768u),
-				compute_block_count / 32768 + 1);
+			m_computePipelineVectorVector.Dispatch(
+				cmdBuf, cfg, min(compute_block_count, 32768u), compute_block_count / 32768 + 1);
 		}
 		if(scap)
 			scap->m_samples.MarkModifiedFromGpu();
 		else
 			ucap->m_samples.MarkModifiedFromGpu();
 
-		this->PostRefreshVectorVector(scap ? scap->m_samples : ucap->m_samples, sdin_a ? sdin_a->m_samples : udin_a->m_samples, sdin_b ? sdin_b->m_samples : udin_b->m_samples);
+		this->PostRefreshVectorVector(scap ? scap->m_samples : ucap->m_samples,
+			sdin_a ? sdin_a->m_samples : udin_a->m_samples,
+			sdin_b ? sdin_b->m_samples : udin_b->m_samples);
 	}
 }

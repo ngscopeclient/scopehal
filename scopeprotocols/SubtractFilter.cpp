@@ -57,7 +57,8 @@ string SubtractFilter::GetProtocolName()
 float SubtractFilter::DoScalarScalarOp(float a, float b, Unit typeA, Unit typeB)
 {
 	float x = a - b;
-	if(typeA == typeB && typeA == Unit::UNIT_DEGREES) {
+	if(typeA == typeB && typeA == Unit::UNIT_DEGREES)
+	{
 		if(x < -180)
 			x += 360;
 		if(x > 180)
@@ -72,7 +73,7 @@ void SubtractFilter::DoAngularVectorVectorOp(AcceleratorBuffer<float>& vecA, Acc
 		float* a = vecA.GetCpuPointer();
 		float* b = vecB.GetCpuPointer();
 
-		for(size_t i=0; i<len; i++)
+		for(size_t i = 0; i < len; i++)
 		{
 			out[i] = a[i + offsetA] - b[i + offsetB];
 			if(out[i] < -180)
@@ -86,15 +87,19 @@ void SubtractFilter::DoAngularScalarVectorOp(AcceleratorBuffer<float>& dst, Acce
 	float* fin = (float*)__builtin_assume_aligned(vec.GetCpuPointer(), 16);
 	float* fdst = (float*)__builtin_assume_aligned(dst.GetCpuPointer(), 16);
 
-	if(iScalar == 0) {
-		for(size_t i=0; i<len; i++)
+	if(iScalar == 0)
+	{
+		for(size_t i = 0; i < len; i++)
 			fdst[i] = scale - fin[i];
-	} else {
-		for(size_t i=0; i<len; i++)
+	}
+	else
+	{
+		for(size_t i = 0; i < len; i++)
 			fdst[i] = fin[i] - scale;
 	}
 
-	for(size_t i=0; i<len; i++) {
+	for(size_t i = 0; i < len; i++)
+	{
 		if(fdst[i] < -180)
 			fdst[i] += 360;
 		if(fdst[i] > 180)

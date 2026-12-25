@@ -47,20 +47,22 @@ struct ArithmeticFilterConstants
 
 struct ArithmeticScalarVectorConstants
 {
-	uint32_t	size;
-	float		scale;
-	uint32_t    iScalar;
+	uint32_t size;
+	float scale;
+	uint32_t iScalar;
 };
 
 class ArithmeticFilter : public Filter
 {
 public:
-	ArithmeticFilter(const std::string& color, const std::string& opName, const std::string& lblInA, const std::string& lblInB);
+	ArithmeticFilter(
+		const std::string& color, const std::string& opName, const std::string& lblInA, const std::string& lblInB);
 	~ArithmeticFilter();
 
 	virtual void Refresh(vk::raii::CommandBuffer& cmdBuf, std::shared_ptr<QueueHandle> queue) override;
 	// Hint the execution scheduler how this filter can be executed
 	virtual uint32_t GetExecutionCapabilitiesMask() override;
+
 protected:
 	virtual void DoRefreshVectorVector(vk::raii::CommandBuffer& cmdBuf);
 	virtual void DoRefreshScalarScalar();
@@ -69,12 +71,24 @@ protected:
 	// Methods implemented by concrete filters
 	virtual float DoScalarScalarOp(float a, float b, Unit typeA, Unit typeB) = 0;
 	// Incase a filter needs to set units like division
-	virtual void PostRefreshVectorVector(AcceleratorBuffer<float>& dst, AcceleratorBuffer<float>& a, AcceleratorBuffer<float>& b) {(void) dst; (void) a; (void) b;};
+	virtual void PostRefreshVectorVector(
+		AcceleratorBuffer<float>& dst, AcceleratorBuffer<float>& a, AcceleratorBuffer<float>& b)
+	{
+		(void)dst;
+		(void)a;
+		(void)b;
+	}
 
 	// To be set by add/sub for custom angular implementations
 	virtual bool HasAngularImplementation() = 0;
-	virtual void DoAngularVectorVectorOp(AcceleratorBuffer<float>& a, AcceleratorBuffer<float>& b, AcceleratorBuffer<float>& dst, size_t offsetA, size_t offsetB, size_t len) = 0;
-	virtual void DoAngularScalarVectorOp(AcceleratorBuffer<float>& dst, AcceleratorBuffer<float>& vec, float scale, size_t len, size_t iScalar) = 0;
+	virtual void DoAngularVectorVectorOp(AcceleratorBuffer<float>& a,
+		AcceleratorBuffer<float>& b,
+		AcceleratorBuffer<float>& dst,
+		size_t offsetA,
+		size_t offsetB,
+		size_t len) = 0;
+	virtual void DoAngularScalarVectorOp(
+		AcceleratorBuffer<float>& dst, AcceleratorBuffer<float>& vec, float scale, size_t len, size_t iScalar) = 0;
 
 	ComputePipeline m_computePipelineVectorVector;
 	ComputePipeline m_computePipelineScalarVector;

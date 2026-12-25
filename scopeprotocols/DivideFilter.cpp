@@ -84,23 +84,32 @@ void DivideFilter::PostRefreshVectorVector(AcceleratorBuffer<float>& dst, Accele
 			auto len = min(a.size(), b.size());
 			// TODO: Account for trigger phase
 
-			if(aIsLog && bIsLog) {
-				for(size_t i=0; i<len; i++) {
+			if(aIsLog && bIsLog)
+			{
+				for(size_t i = 0; i < len; i++)
+				{
 					fdst[i] = fa[i] - fb[i];
 				}
-			}  else if(aIsLog && !bIsLog) {
+			}
+			else if(aIsLog && !bIsLog)
+			{
 				// Incase one of the two is log and not the other we convert to linear space first
-				for(size_t i=0; i<len; i++) {
+				for(size_t i = 0; i < len; i++)
+				{
 					float x = pow(10, fa[i] / 20);
 					fdst[i] = 20 * log10(x / fb[i]);
 				}
-			} else if(!aIsLog && bIsLog) {
-				for(size_t i=0; i<len; i++) {
+			}
+			else if(!aIsLog && bIsLog)
+			{
+				for(size_t i = 0; i < len; i++) {
 					float x = pow(10, fb[i] / 20);
 					fdst[i] = 20 * log10(fa[i] / x);
 				}
-			} else {
-				for(size_t i=0; i<len; i++) {
+			}
+			else
+			{
+				for(size_t i = 0; i < len; i++) {
 					fdst[i] = 20 * log10(fa[i] / fb[i]);
 				}
 			}
