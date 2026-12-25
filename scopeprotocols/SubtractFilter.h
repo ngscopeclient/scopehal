@@ -48,7 +48,7 @@ public:
 	PROTOCOL_DECODER_INITPROC(SubtractFilter)
 
 protected:
-	virtual float DoScalarScalarOp(float a, float b, bool isAngular) override;
+	virtual float DoScalarScalarOp(float a, float b, Unit unitA, Unit unitB) override;
 
 	virtual bool HasAngularImplementation() override { return true; }
 	virtual void DoAngularScalarVectorOp(AcceleratorBuffer<float>& dst, AcceleratorBuffer<float>& vec, float scale, size_t len, size_t iScalar) override;

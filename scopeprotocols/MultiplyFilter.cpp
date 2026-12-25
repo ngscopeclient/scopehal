@@ -51,9 +51,11 @@ string MultiplyFilter::GetProtocolName()
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Actual decoder logic
 
-float MultiplyFilter::DoScalarScalarOp(float a, float b, bool isAngular)
+float MultiplyFilter::DoScalarScalarOp(float a, float b, Unit typeA, Unit typeB)
 {
-	(void) isAngular;
+	Unit newUnit = typeA * typeB;
+	// TODO: What to do with the new unit
+	(void) newUnit;
 	return a * b;
 }
 

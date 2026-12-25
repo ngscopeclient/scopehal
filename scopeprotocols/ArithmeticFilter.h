@@ -62,12 +62,14 @@ public:
 	// Hint the execution scheduler how this filter can be executed
 	virtual uint32_t GetExecutionCapabilitiesMask() override;
 protected:
-	void DoRefreshVectorVector(vk::raii::CommandBuffer& cmdBuf);
-	void DoRefreshScalarScalar();
+	virtual void DoRefreshVectorVector(vk::raii::CommandBuffer& cmdBuf);
+	virtual void DoRefreshScalarScalar();
 	virtual void DoRefreshScalarVector(vk::raii::CommandBuffer& cmdBuf, size_t iScalar, size_t iVector);
 
 	// Methods implemented by concrete filters
-	virtual float DoScalarScalarOp(float a, float b, bool isAngular) = 0;
+	virtual float DoScalarScalarOp(float a, float b, Unit typeA, Unit typeB) = 0;
+	// Incase a filter needs to set units like division
+	virtual void PostRefreshVectorVector(AcceleratorBuffer<float>& dst, AcceleratorBuffer<float>& a, AcceleratorBuffer<float>& b) {(void) dst; (void) a; (void) b;};
 
 	// To be set by add/sub for custom angular implementations
 	virtual bool HasAngularImplementation() = 0;

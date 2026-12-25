@@ -126,7 +126,7 @@ void ArithmeticFilter::DoRefreshScalarScalar()
 
 	this->m_streams[0].m_stype = Stream::STREAM_TYPE_ANALOG_SCALAR;
 	SetData(nullptr, 0);
-	this->m_streams[0].m_value = this->DoScalarScalarOp(GetInput(0).GetScalarValue(), GetInput(1).GetScalarValue(), GetYAxisUnits(0) == Unit::UNIT_DEGREES);
+	this->m_streams[0].m_value = this->DoScalarScalarOp(GetInput(0).GetScalarValue(), GetInput(1).GetScalarValue(), GetYAxisUnits(0), GetYAxisUnits(1));
 }
 
 void ArithmeticFilter::DoRefreshScalarVector(vk::raii::CommandBuffer& cmdBuf, size_t iScalar, size_t iVector)
@@ -304,5 +304,7 @@ void ArithmeticFilter::DoRefreshVectorVector(vk::raii::CommandBuffer& cmdBuf)
 			scap->m_samples.MarkModifiedFromGpu();
 		else
 			ucap->m_samples.MarkModifiedFromGpu();
+
+		this->PostRefreshVectorVector(scap ? scap->m_samples : ucap->m_samples, sdin_a ? sdin_a->m_samples : udin_a->m_samples, sdin_b ? sdin_b->m_samples : udin_b->m_samples);
 	}
 }

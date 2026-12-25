@@ -54,10 +54,10 @@ string AddFilter::GetProtocolName()
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Actual decoder logic
-float AddFilter::DoScalarScalarOp(float a, float b, bool isAngular)
+float AddFilter::DoScalarScalarOp(float a, float b, Unit typeA, Unit typeB)
 {
 	float x = a + b;
-	if(isAngular) {
+	if(typeA == typeB && typeA == Unit::UNIT_DEGREES) {
 		if(x < -180)
 			x += 360;
 		if(x > 180)

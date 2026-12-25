@@ -52,7 +52,7 @@ public:
 	PROTOCOL_DECODER_INITPROC(MultiplyFilter)
 
 protected:
-	virtual float DoScalarScalarOp(float a, float b, bool isAngular) override;
+	virtual float DoScalarScalarOp(float a, float b, Unit unitA, Unit unitB) override;
 
 	virtual bool HasAngularImplementation() override { return false; }
 	virtual void DoAngularVectorVectorOp(AcceleratorBuffer<float>& a, AcceleratorBuffer<float>& b, AcceleratorBuffer<float>& dst, size_t offsetA, size_t offsetB, size_t len) override {(void) a; (void) b; (void) dst; (void) offsetA; (void) offsetB; (void) len;}

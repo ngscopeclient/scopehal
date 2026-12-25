@@ -51,6 +51,8 @@ add_compute_shaders(
 		CosineSumWindow.glsl
 		DDJMeasurement.glsl
 		DeEmbedNormalization.glsl
+		DivideScalarVector.glsl
+		DivideVectorVector.glsl
 		Downconvert.glsl
 		DownsampleNoAAFilter.glsl
 		DownsampleWithAAFilter.glsl
