@@ -40,8 +40,20 @@ VectorPhaseFilter::VectorPhaseFilter(const string& color)
 	, m_computePipeline("shaders/VectorPhase.spv", 3, sizeof(VectorPhaseConstants))
 {
 	AddStream(Unit(Unit::UNIT_DEGREES), "data", Stream::STREAM_TYPE_ANALOG);
-	CreateInput<InputConstraintStreamType>("I", Stream::STREAM_TYPE_ANALOG);
-	CreateInput<InputConstraintStreamType>("Q", Stream::STREAM_TYPE_ANALOG);
+	CreateInput<InputConstraintStreamTypes>(
+		"I",
+		initializer_list<Stream::StreamType>
+		{
+			Stream::STREAM_TYPE_ANALOG,
+			Stream::STREAM_TYPE_ANALOG_SCALAR
+		});
+	CreateInput<InputConstraintStreamTypes>(
+		"Q",
+		initializer_list<Stream::StreamType>
+		{
+			Stream::STREAM_TYPE_ANALOG,
+			Stream::STREAM_TYPE_ANALOG_SCALAR
+		});
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -61,8 +73,60 @@ void VectorPhaseFilter::Refresh(vk::raii::CommandBuffer& cmdBuf, shared_ptr<Queu
 		nvtx3::scoped_range nrange("VectorPhaseFilter::Refresh");
 	#endif
 
-	//Make sure we've got valid inputs
+	
 	ClearMessages();
+
+	//Calculate scaling factor for radians to degrees
+	VectorPhaseConstants cfg;
+	
+	cfg.scale = 180 / M_PI;
+
+
+	// Scalar processing
+	bool veca = GetInput(0).GetType() == Stream::STREAM_TYPE_ANALOG;
+	bool vecb = GetInput(1).GetType() == Stream::STREAM_TYPE_ANALOG;
+
+	if(!veca && !vecb)
+	{
+		// Process scalar maths
+		m_streams[0].m_stype = Stream::STREAM_TYPE_ANALOG_SCALAR;
+		SetData(nullptr, 0);
+		
+		//Add value
+		m_streams[0].m_value = atan2(GetInput(0).GetScalarValue(),GetInput(1).GetScalarValue())*cfg.scale;
+		return;
+
+	}
+	else if(veca ^ vecb)
+	{
+		// One vector and one scalar
+		// Or one scalar and one not connected.
+
+		if(veca && !GetInput(0))
+		{
+			// No signal on A
+			AddErrorMessage("Missing inputs", string("No signal input connected to ") + m_inputs[0]->m_name );
+		}
+		else if(vecb && !GetInput(1))
+		{
+			// No signal on B
+			AddErrorMessage("Missing inputs", string("No signal input connected to ") + m_inputs[1]->m_name );
+		}
+		else
+		{
+			// One scalar and one vector input.
+			AddErrorMessage(
+				"Inconsistent input types",
+				"Both inputs must be uniform analog or analog scalars. mixing is not possible");
+			SetData(nullptr, 0);
+			return;
+		}
+
+
+	}
+
+	// Vector processing
+	//Make sure we've got valid inputs
 	if(!VerifyAllInputsOKAndUniformAnalog())
 	{
 		for(int i=0; i<2; i++)
@@ -83,17 +147,16 @@ void VectorPhaseFilter::Refresh(vk::raii::CommandBuffer& cmdBuf, shared_ptr<Queu
 		return;
 	}
 
+	m_streams[0].m_stype = Stream::STREAM_TYPE_ANALOG;
+
 	auto din_i = dynamic_cast<UniformAnalogWaveform*>(GetInputWaveform(0));
 	auto din_q = dynamic_cast<UniformAnalogWaveform*>(GetInputWaveform(1));
 	size_t len = min(din_i->size(), din_q->size());
 
 	auto dout = SetupEmptyUniformAnalogOutputWaveform(din_i, 0);
 	dout->Resize(len);
-
-	//Calculate scaling factor for radians to degrees
-	VectorPhaseConstants cfg;
+	
 	cfg.len = len;
-	cfg.scale = 180 / M_PI;
 
 	cmdBuf.begin({});
 
