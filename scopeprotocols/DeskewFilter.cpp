@@ -85,6 +85,9 @@ void DeskewFilter::Refresh(
 	auto sdin = dynamic_cast<SparseAnalogWaveform*>(din);
 	auto udin = dynamic_cast<UniformAnalogWaveform*>(din);
 
+	SetYAxisUnits(m_inputs[0]->GetYAxisUnits(), 0);
+	SetXAxisUnits(m_inputs[0]->GetXAxisUnits());
+
 	//Copy the data
 	cmdBuf.begin({});
 	if(sdin)
