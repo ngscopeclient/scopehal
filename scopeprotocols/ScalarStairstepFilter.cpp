@@ -42,6 +42,8 @@ ScalarStairstepFilter::ScalarStairstepFilter(const string& color)
 	, m_interval(m_parameters["Step interval"])
 	, m_nsteps(m_parameters["Step count"])
 	, m_unit(m_parameters["Unit"])
+	, m_StopAtEnd(m_parameters["Stop at End"])
+	, m_logarithmic(m_parameters["Logarithmic"])
 	, m_lastUpdate(GetTime())
 {
 	AddStream(Unit(Unit::UNIT_VOLTS), "data", Stream::STREAM_TYPE_ANALOG_SCALAR);
@@ -59,6 +61,12 @@ ScalarStairstepFilter::ScalarStairstepFilter(const string& color)
 
 	m_nsteps = FilterParameter(FilterParameter::TYPE_INT, Unit(Unit::UNIT_COUNTS));
 	m_nsteps.SetIntVal(10);
+
+	m_logarithmic = FilterParameter(FilterParameter::TYPE_BOOL,Unit(Unit::UNIT_COUNTS));
+	m_logarithmic.SetBoolVal(false);
+
+	m_StopAtEnd = FilterParameter(FilterParameter::TYPE_BOOL,Unit(Unit::UNIT_COUNTS));
+	m_StopAtEnd.SetBoolVal(false);
 
 	m_unit = FilterParameter::UnitSelector();
 	m_unit.SetIntVal(Unit::UNIT_VOLTS);
@@ -149,7 +157,7 @@ void ScalarStairstepFilter::Refresh(
 	#ifdef HAVE_NVTX
 		nvtx3::scoped_range nrange("ScalarStairstepFilter::Refresh");
 	#endif
-	ClearMessages();
+	
 
 	SetYAxisUnits(m_unit.GetEnumVal<Unit::UnitType>(), 0);
 
@@ -158,11 +166,16 @@ void ScalarStairstepFilter::Refresh(
 	double dt = m_interval.GetFloatVal()*SECONDS_PER_FS;
 	double timeOfNextUpdate = m_lastUpdate + dt;
 
-	if(timeOfNextUpdate > now)
+	// Return if it's too early to do the next update.
+	// Unless we want one-shot (single)
+	if(timeOfNextUpdate > now && !m_oneShot)
 	{
 		m_streams[1].m_digitalValue = 0;
 		return;
 	}
+
+	ClearMessages();
+
 	m_streams[1].m_digitalValue = 1;
 
 	//Time to update!
@@ -175,22 +188,74 @@ void ScalarStairstepFilter::Refresh(
 	else
 		m_lastUpdate = timeOfNextUpdate;
 
-	float start = m_start.GetFloatVal();
-	float end = m_end.GetFloatVal();
-	float delta = end - start;
-	float stepsize = delta / m_nsteps.GetIntVal();
+	float start,end,delta,stepsize;
+
+	if(!m_logarithmic.GetBoolVal())
+	{
+		start = m_start.GetFloatVal();
+		end = m_end.GetFloatVal();
+		delta = end - start;
+		stepsize = delta / m_nsteps.GetIntVal();
+	}
+	else
+	{
+		// Logarithmic sweep:
+		// Take the log of the start and end values, and sweep them linearly as per usual
+		// Then output the exp (e^x) of this to create a logarithmic sweep.
+		if(m_start.GetFloatVal() < 1e-12)
+		{
+			AddErrorMessage("Start value must be positive and non-zero","Logarithmic sweep requires a starting value that is positive and non-zero");
+			SetData(nullptr, 0);
+			return;
+
+		}
+
+		if(m_end.GetFloatVal() <= m_start.GetFloatVal())
+		{
+			AddErrorMessage("End value must be greater than start value.","End value must be greater than start value.");
+			SetData(nullptr, 0);
+			return;
+		}
+					
+ 		start = log(m_start.GetFloatVal());
+		end = log(m_end.GetFloatVal());
+		delta = end-start;
+		stepsize = delta / m_nsteps.GetIntVal();
+	}
+
 
 	//Clip out of range values
-	if((end > start) && ( (m_streams[0].m_value > end) || (m_streams[0].m_value < start) ) )
-		m_streams[0].m_value = start;
-	else if((end < start) && ( (m_streams[0].m_value < end) || (m_streams[0].m_value > start) ) )
-		m_streams[0].m_value = start;
+	if((end >= start) && ( (m_linearSweepValue > end) || (m_linearSweepValue < start) ) ){
+		m_linearSweepValue = start;
+		m_streams[0].m_value = !m_logarithmic.GetBoolVal()? m_linearSweepValue : exp(m_linearSweepValue);
+	}
 
-	//Are we at the last step? If so, wrap back to the start
-	if( fabs(m_streams[0].m_value - end) < (0.5*stepsize) )
-		m_streams[0].m_value = start;
+	else if((end <= start) && ( (m_linearSweepValue < end) || (m_linearSweepValue > start) ) )
+	{
+		m_linearSweepValue = start;
+		m_streams[0].m_value = !m_logarithmic.GetBoolVal()? m_linearSweepValue : exp(m_linearSweepValue);
+	}
+		
 
+	//Are we at the last step? If so, wrap back to the start, or stop
+	else if( fabs(m_linearSweepValue - end) < (0.5*stepsize) )
+	{
+		if(!m_StopAtEnd.GetBoolVal())
+		{
+			m_linearSweepValue = start;
+			m_streams[0].m_value = !m_logarithmic.GetBoolVal()? m_linearSweepValue : exp(m_linearSweepValue);
+		}
+
+		else
+			PausableFilter::Stop();
+	}
+		
 	//Otherwise, bump
 	else
-		m_streams[0].m_value += stepsize;
+	{
+		m_linearSweepValue += stepsize;
+		m_streams[0].m_value = !m_logarithmic.GetBoolVal()? m_linearSweepValue : exp(m_linearSweepValue);
+		if(m_linearSweepValue > end && m_StopAtEnd.GetBoolVal())
+			PausableFilter::Stop();
+	}
 }

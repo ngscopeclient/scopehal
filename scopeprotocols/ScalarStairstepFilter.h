@@ -63,10 +63,14 @@ protected:
 	FilterParameter& m_interval;
 	FilterParameter& m_nsteps;
 	FilterParameter& m_unit;
+	FilterParameter& m_StopAtEnd;
+	FilterParameter& m_logarithmic;
 
 	double m_lastUpdate;
 
 	void OnUnitChanged();
+
+	float m_linearSweepValue = 0;
 };
 
 #endif
