@@ -219,6 +219,7 @@ set(SCOPEHAL_SOURCES
 	RidenPowerSupply.cpp
 	SinilinkPowerSupply.cpp
 	KuaiquPowerSupply.cpp
+	LibreVNASignalGenerator.cpp
 
 	StandardColors.cpp
 	Filter.cpp
