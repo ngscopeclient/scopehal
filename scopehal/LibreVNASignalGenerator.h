@@ -65,28 +65,52 @@ public:
 	virtual double GetChannelCenterFrequency(int chan) override;
 	virtual void SetChannelCenterFrequency(int chan, double freq) override;
 
-	// Unavailable
-	virtual bool IsAnalogModulationAvailable([[maybe_unused]]int chan){return false;}
-	virtual void SetAnalogModulationEnable([[maybe_unused]]int chan, [[maybe_unused]]bool on){return;}
-	virtual bool GetAnalogModulationEnable([[maybe_unused]]int chan){return false;}
-	virtual void SetAnalogFMEnable([[maybe_unused]]int chan,[[maybe_unused]] bool on){return;}
-	virtual bool GetAnalogFMEnable([[maybe_unused]]int chan){return false;}
-	inline virtual std::vector<FunctionGenerator::WaveShape> GetAnalogFMWaveShapes()
+	//Analog modulation (not available)
+	virtual bool IsAnalogModulationAvailable([[maybe_unused]]int chan) override
+	{return false;}
+
+	virtual void SetAnalogModulationEnable([[maybe_unused]]int chan, [[maybe_unused]]bool on) override
+	{}
+
+	virtual bool GetAnalogModulationEnable([[maybe_unused]]int chan) override
+	{return false;}
+
+	virtual void SetAnalogFMEnable([[maybe_unused]]int chan,[[maybe_unused]] bool on) override
+	{}
+
+	virtual bool GetAnalogFMEnable([[maybe_unused]]int chan) override
+	{return false;}
+
+	inline virtual std::vector<FunctionGenerator::WaveShape> GetAnalogFMWaveShapes() override
 	{
 		std::vector<FunctionGenerator::WaveShape> ret;
 		return ret;
 	}
-	virtual FunctionGenerator::WaveShape GetAnalogFMWaveShape([[maybe_unused]]int chan){return FunctionGenerator::SHAPE_SINE;}
-	virtual void SetAnalogFMWaveShape([[maybe_unused]]int chan,[[maybe_unused]] FunctionGenerator::WaveShape shape){return;}
-	virtual void SetAnalogFMDeviation([[maybe_unused]]int chan, [[maybe_unused]]int64_t deviation){return;}
-	virtual int64_t GetAnalogFMDeviation([[maybe_unused]]int chan){return 0;}
-	virtual void SetAnalogFMFrequency([[maybe_unused]]int chan, [[maybe_unused]] int64_t frequency){return;}
-	virtual int64_t GetAnalogFMFrequency([[maybe_unused]]int chan){return 0;}
-	virtual bool IsVectorModulationAvailable([[maybe_unused]]int chan){return false;}
+
+	virtual FunctionGenerator::WaveShape GetAnalogFMWaveShape([[maybe_unused]]int chan) override
+	{return FunctionGenerator::SHAPE_SINE;}
+
+	virtual void SetAnalogFMWaveShape([[maybe_unused]]int chan,[[maybe_unused]] FunctionGenerator::WaveShape shape) override
+	{}
+
+	virtual void SetAnalogFMDeviation([[maybe_unused]]int chan, [[maybe_unused]]int64_t deviation) override
+	{}
+
+	virtual int64_t GetAnalogFMDeviation([[maybe_unused]]int chan) override
+	{return 0;}
+
+	virtual void SetAnalogFMFrequency([[maybe_unused]]int chan, [[maybe_unused]] int64_t frequency) override
+	{}
+
+	virtual int64_t GetAnalogFMFrequency([[maybe_unused]]int chan) override
+	{return 0;}
+
+	virtual bool IsVectorModulationAvailable([[maybe_unused]]int chan) override
+	{return false;}
 
 	// Device supports this, but it is not present in SCPI API.
 	virtual bool IsSweepAvailable([[maybe_unused]]int chan){return false;}
-	
+
 public:
 	static std::string GetDriverNameInternal();
 	VSG_INITPROC(LibreVNASignalGenerator)
@@ -110,7 +134,7 @@ private:
 
 	const double m_minFreq =0;
 	const double m_maxFreq =6e9;
-	
+
 };
 
 #endif
