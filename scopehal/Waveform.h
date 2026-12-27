@@ -533,9 +533,10 @@ public:
 	{
 		if(name.empty())
 		{
-			m_samples.SetName(std::string("SparseWaveform<") + typeid(S).name() + ">.m_samples");
-			m_offsets.SetName(std::string("SparseWaveform<") + typeid(S).name() + ">.m_offsets");
-			m_durations.SetName(std::string("SparseWaveform<") + typeid(S).name() + ">.m_durations");
+			std::string base = std::string("SparseWaveform<") + typeid(S).name() + ">";
+			m_samples.SetName(base + ".m_samples");
+			m_offsets.SetName(base + ".m_offsets");
+			m_durations.SetName(base + ".m_durations");
 		}
 		else
 		{
@@ -550,9 +551,10 @@ public:
 	 */
 	SparseWaveform(UniformWaveform<S>& rhs)
 	{
-		m_samples.SetName(std::string("SparseWaveform<") + typeid(S).name() + ">.m_samples");
-		m_offsets.SetName(std::string("SparseWaveform<") + typeid(S).name() + ">.m_offsets");
-		m_durations.SetName(std::string("SparseWaveform<") + typeid(S).name() + ">.m_durations");
+		std::string base = std::string("SparseWaveform<") + typeid(S).name() + ">";
+		m_samples.SetName(base + ".m_samples");
+		m_offsets.SetName(base + ".m_offsets");
+		m_durations.SetName(base + ".m_durations");
 
 		m_samples.SetCpuAccessHint(AcceleratorBuffer<S>::HINT_LIKELY);
 		m_samples.SetGpuAccessHint(AcceleratorBuffer<S>::HINT_LIKELY);
