@@ -51,6 +51,8 @@
 #include <cxxabi.h>
 #endif
 
+#include <atomic>
+
 #include <type_traits>
 
 extern uint32_t g_vkPinnedMemoryType;
