@@ -376,8 +376,6 @@ bool DSLabsOscilloscope::AcquireData()
 		//Analog channels
 		if(chnum < m_analogChannelCount)
 		{
-			abufs.push_back(buf);
-
 			//Scale and offset are sent in the header since they might have changed since the capture began
 			if(!m_transport->ReadRawData(sizeof(config), reinterpret_cast<uint8_t*>(&config)))
 				return false;
@@ -398,6 +396,8 @@ bool DSLabsOscilloscope::AcquireData()
 				delete[] buf;
 				return false;
 			}
+
+			abufs.push_back(buf);
 
 			//Create our waveform
 			auto cap = new UniformAnalogWaveform;
