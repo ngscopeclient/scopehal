@@ -35,35 +35,28 @@
 #ifndef MultiplyFilter_h
 #define MultiplyFilter_h
 
+#include "ArithmeticFilter.h"
+
 class MultiplyByConstantConstants
 {
 public:
-	uint32_t	size;
-	float		scale;
 };
 
-class MultiplyFilter : public Filter
+class MultiplyFilter : public ArithmeticFilter
 {
 public:
 	MultiplyFilter(const std::string& color);
-
-	virtual void Refresh(vk::raii::CommandBuffer& cmdBuf, std::shared_ptr<QueueHandle> queue) override;
 
 	static std::string GetProtocolName();
 
 	PROTOCOL_DECODER_INITPROC(MultiplyFilter)
 
 protected:
-	void RefreshVectorVector(vk::raii::CommandBuffer& cmdBuf, std::shared_ptr<QueueHandle> queue);
-	void RefreshScalarScalar();
-	void RefreshScalarVector(
-		vk::raii::CommandBuffer& cmdBuf,
-		std::shared_ptr<QueueHandle> queue,
-		size_t iScalar,
-		size_t iVector);
+	virtual float DoScalarScalarOp(float a, float b, Unit unitA, Unit unitB) override;
 
-	ComputePipeline m_multiplyByConstantPipeline;
-	ComputePipeline m_multiplyVectorVectorPipeline;
+	virtual bool HasAngularImplementation() override { return false; }
+	virtual void DoAngularVectorVectorOp(AcceleratorBuffer<float>& a, AcceleratorBuffer<float>& b, AcceleratorBuffer<float>& dst, size_t offsetA, size_t offsetB, size_t len) override {(void) a; (void) b; (void) dst; (void) offsetA; (void) offsetB; (void) len;}
+	virtual void DoAngularScalarVectorOp(AcceleratorBuffer<float>& dst, AcceleratorBuffer<float>& vec, float scale, size_t len, size_t iScalar) override {(void) dst; (void) vec; (void) scale; (void) len; (void) iScalar; }
 };
 
 #endif

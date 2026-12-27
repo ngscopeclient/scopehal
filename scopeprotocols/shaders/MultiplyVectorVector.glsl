@@ -47,6 +47,8 @@ layout(std430, binding=2) restrict writeonly buffer buf_dout
 
 layout(std430, push_constant) uniform constants
 {
+	uint offA;
+	uint offB;
 	uint size;
 };
 
@@ -58,5 +60,5 @@ void main()
 	if(i >= size)
 		return;
 
-	dout[i] = dinA[i] * dinB[i];
+	dout[i] = dinA[offA+i] * dinB[offB+i];
 }

@@ -5,6 +5,7 @@ set(SCOPEPROTOCOLS_SOURCES
 	ADL5205Decoder.cpp
 	APBDecoder.cpp
 	AreaMeasurement.cpp
+	ArithmeticFilter.cpp
 	AutocorrelationFilter.cpp
 	AverageFilter.cpp
 	BandwidthMeasurement.cpp

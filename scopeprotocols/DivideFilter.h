@@ -35,12 +35,12 @@
 #ifndef DivideFilter_h
 #define DivideFilter_h
 
-class DivideFilter : public Filter
+#include "ArithmeticFilter.h"
+
+class DivideFilter : public ArithmeticFilter
 {
 public:
 	DivideFilter(const std::string& color);
-
-	virtual void Refresh(vk::raii::CommandBuffer& cmdBuf, std::shared_ptr<QueueHandle> queue) override;
 
 	static std::string GetProtocolName();
 
@@ -54,12 +54,14 @@ public:
 	};
 
 protected:
-
-	void DoRefreshVectorVector();
-	void DoRefreshScalarScalar();
-	void RefreshScalarVector(size_t iScalar, size_t iVector);
-
 	FilterParameter& m_format;
+
+	virtual float DoScalarScalarOp(float a, float b, Unit typeA, Unit typeB) override;
+	virtual void PostRefreshVectorVector(AcceleratorBuffer<float>& dst, AcceleratorBuffer<float>& a, AcceleratorBuffer<float>& b) override;
+
+	virtual bool HasAngularImplementation() override { return false; }
+	virtual void DoAngularVectorVectorOp(AcceleratorBuffer<float>& a, AcceleratorBuffer<float>& b, AcceleratorBuffer<float>& dst, size_t offsetA, size_t offsetB, size_t len) override {(void) a; (void) b; (void) dst; (void) offsetA; (void) offsetB; (void) len;}
+	virtual void DoAngularScalarVectorOp(AcceleratorBuffer<float>& dst, AcceleratorBuffer<float>& vec, float scale, size_t len, size_t iScalar) override {(void) dst; (void) vec; (void) scale; (void) len; (void) iScalar; }
 };
 
 #endif

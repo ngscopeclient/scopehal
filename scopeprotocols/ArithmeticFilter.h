@@ -2,7 +2,7 @@
 *                                                                                                                      *
 * libscopeprotocols                                                                                                    *
 *                                                                                                                      *
-* Copyright (c) 2012-2025 Andrew D. Zonenberg and contributors                                                         *
+* Copyright (c) 2012-2026 Andrew D. Zonenberg and contributors                                                         *
 * All rights reserved.                                                                                                 *
 *                                                                                                                      *
 * Redistribution and use in source and binary forms, with or without modification, are permitted provided that the     *
@@ -27,38 +27,71 @@
 *                                                                                                                      *
 ***********************************************************************************************************************/
 
-#version 430
-#pragma shader_stage(compute)
+/**
+	@file
+	@author Daniel Bauer
+	@brief Declaration of ArithmeticFilter. A base class for Subtraction, Addition, Multiply and Division Filter
+ */
 
-layout(std430, binding=0) restrict readonly buffer buf_inP
+#ifndef ARITHMETIC_FILTER_H
+#define ARITHMETIC_FILTER_H
+
+class QueueHandle;
+
+struct ArithmeticFilterConstants
 {
-	float inP[];
+	uint32_t offsetA;
+	uint32_t offsetB;
+	uint32_t size;
 };
 
-layout(std430, binding=1) restrict readonly buffer buf_inN
+struct ArithmeticScalarVectorConstants
 {
-	float inN[];
+	uint32_t size;
+	float scale;
+	uint32_t iScalar;
 };
 
-layout(std430, binding=2) restrict writeonly buffer buf_dout
+class ArithmeticFilter : public Filter
 {
-	float dout[];
+public:
+	ArithmeticFilter(
+		const std::string& color, const std::string& opName, const std::string& lblInA, const std::string& lblInB);
+	~ArithmeticFilter();
+
+	virtual void Refresh(vk::raii::CommandBuffer& cmdBuf, std::shared_ptr<QueueHandle> queue) override;
+	// Hint the execution scheduler how this filter can be executed
+	virtual uint32_t GetExecutionCapabilitiesMask() override;
+
+protected:
+	virtual void DoRefreshVectorVector(vk::raii::CommandBuffer& cmdBuf);
+	virtual void DoRefreshScalarScalar();
+	virtual void DoRefreshScalarVector(vk::raii::CommandBuffer& cmdBuf, size_t iScalar, size_t iVector);
+
+	// Methods implemented by concrete filters
+	virtual float DoScalarScalarOp(float a, float b, Unit typeA, Unit typeB) = 0;
+	// Incase a filter needs to set units like division
+	virtual void PostRefreshVectorVector(
+		AcceleratorBuffer<float>& dst, AcceleratorBuffer<float>& a, AcceleratorBuffer<float>& b)
+	{
+		(void)dst;
+		(void)a;
+		(void)b;
+	}
+
+	// To be set by add/sub for custom angular implementations
+	virtual bool HasAngularImplementation() = 0;
+	virtual void DoAngularVectorVectorOp(AcceleratorBuffer<float>& a,
+		AcceleratorBuffer<float>& b,
+		AcceleratorBuffer<float>& dst,
+		size_t offsetA,
+		size_t offsetB,
+		size_t len) = 0;
+	virtual void DoAngularScalarVectorOp(
+		AcceleratorBuffer<float>& dst, AcceleratorBuffer<float>& vec, float scale, size_t len, size_t iScalar) = 0;
+
+	ComputePipeline m_computePipelineVectorVector;
+	ComputePipeline m_computePipelineScalarVector;
 };
 
-layout(std430, push_constant) uniform constants
-{
-	uint offsetP;
-	uint offsetN;
-	uint size;
-};
-
-layout(local_size_x=64, local_size_y=1, local_size_z=1) in;
-
-void main()
-{
-	uint i = (gl_GlobalInvocationID.y * gl_NumWorkGroups.x * gl_WorkGroupSize.x) + gl_GlobalInvocationID.x;
-	if(i >= size)
-		return;
-
-	dout[i] = inP[i + offsetP] - inN[i + offsetN];
-}
+#endif
