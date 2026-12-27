@@ -78,6 +78,7 @@
 #include "OwonXDGFunctionGenerator.h"
 #include "SiglentFunctionGenerator.h"
 #include "RigolFunctionGenerator.h"
+#include "LibreVNASignalGenerator.h"
 
 #include "GWInstekGPDX303SPowerSupply.h"
 #include "RigolDP8xxPowerSupply.h"
@@ -342,6 +343,7 @@ void DriverStaticInit()
 	AddFunctionGeneratorDriverClass(OwonXDGFunctionGenerator);
 	AddFunctionGeneratorDriverClass(RigolFunctionGenerator);
 	AddFunctionGeneratorDriverClass(SiglentFunctionGenerator);
+	
 
 	AddLoadDriverClass(SiglentLoad);
 
@@ -365,6 +367,7 @@ void DriverStaticInit()
 	AddPowerSupplyDriverClass(KuaiquPowerSupply);
 
 	AddRFSignalGeneratorDriverClass(SiglentVectorSignalGenerator);
+	AddRFSignalGeneratorDriverClass(LibreVNASignalGenerator);
 
 	AddSpectrometerDriverClass(AseqSpectrometer);
 

@@ -82,4 +82,7 @@ void RFSignalGeneratorChannel::Refresh(vk::raii::CommandBuffer& /*cmdBuf*/, shar
 	auto freqIn = GetInput(STREAM_FREQUENCY);
 	if(freqIn && (freqIn.GetYAxisUnits() == Unit(Unit::UNIT_HZ)))
 		GetRFSignalGenerator()->SetChannelCenterFrequency(m_index, freqIn.GetScalarValue());
+
+	m_streams[0].m_value = GetRFSignalGenerator()->GetChannelCenterFrequency(m_index);
+	m_streams[1].m_value = GetRFSignalGenerator()->GetChannelOutputPower(m_index);
 }
