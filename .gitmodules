@@ -1,9 +1,9 @@
 [submodule "xptools"]
 	path = xptools
-	url = ../xptools.git
+	url = https://codeberg.org/ngscopeclient/xptools
 [submodule "log"]
 	path = log
-	url = ../logtools.git
+	url = https://codeberg.org/ngscopeclient/logtools
 [submodule "VkFFT"]
 	path = VkFFT
 	url = ../VkFFT.git
