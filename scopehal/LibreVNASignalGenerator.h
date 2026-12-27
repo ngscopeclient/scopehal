@@ -109,7 +109,8 @@ public:
 	{return false;}
 
 	// Device supports this, but it is not present in SCPI API.
-	virtual bool IsSweepAvailable([[maybe_unused]]int chan){return false;}
+	virtual bool IsSweepAvailable([[maybe_unused]]int chan) override
+	{return false;}
 
 public:
 	static std::string GetDriverNameInternal();
