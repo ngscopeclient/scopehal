@@ -160,7 +160,7 @@ bool SipeedLA::AcquireData()
 	std::vector<uint8_t> buf(64*1024);
 	uint8_t cmd[4] = {static_cast<uint8_t>(mhz), static_cast<uint8_t>(mhz >> 8), nChannels, 0};
 	if(libusb_control_transfer(this->usbDev,
-				LIBUSB_REQUEST_TYPE_VENDOR | LIBUSB_ENDPOINT_OUT, 0xB1, 0, 0, cmd, 4, 500) != 4) {
+				static_cast<int>(LIBUSB_REQUEST_TYPE_VENDOR) | static_cast<int>(LIBUSB_ENDPOINT_OUT), 0xB1, 0, 0, cmd, 4, 500) != 4) {
 		cerr << "Sipeed failed to send ctrl data\n";
 		return false;
 	}
