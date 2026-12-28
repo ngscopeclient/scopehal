@@ -807,6 +807,7 @@ Oscilloscope::TriggerMode RigolOscilloscope::PollTrigger()
 bool RigolOscilloscope::AcquireData()
 {
 	//LogDebug("Acquiring data\n");
+	this->ClearMessages();
 
 	lock_guard<recursive_mutex> lock(m_transport->GetMutex());
 	LogIndenter li;
@@ -885,6 +886,7 @@ bool RigolOscilloscope::AcquireData()
 			if(sec_per_sample == 0)
 			{	// Sometimes the scope might return a null value for xincrement => ignore waveform to prenvent an Arithmetic exception in WaveformArea::RasterizeAnalogOrDigitalWaveform
 				LogWarning("Got null sec_per_sample value from the scope, ignoring this waveform.\n");
+				AddWarningMessage("Acquisition failed", "Got null sec_per_sample value from the scope, ignoring this waveform.");
 				continue;
 			}
 			fs_per_sample = round(sec_per_sample * FS_PER_SECOND);
@@ -965,6 +967,7 @@ bool RigolOscilloscope::AcquireData()
 
 			if(header_blocksize == 0)
 			{
+				AddWarningMessage("Acquisition failed", "Ran out of data after " + to_string(npoint) + " points");
 				LogWarning("Ran out of data after %zu points\n", npoint);
 				m_transport->ReadRawData(1, temp_buf);	  //discard the trailing newline
 

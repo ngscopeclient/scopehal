@@ -40,6 +40,7 @@
 #include "InstrumentChannel.h"
 #include "ConfigWarningList.h"
 #include "SerializableObject.h"
+#include "InstrumentMessageProvider.h"
 
 /**
 	@brief An arbitrary lab instrument. Oscilloscope, LA, PSU, DMM, etc
@@ -59,6 +60,7 @@
 class Instrument
 	: public std::enable_shared_from_this<Instrument>
 	, public SerializableObject
+	, public InstrumentMessageProvider
 {
 public:
 	virtual ~Instrument();
