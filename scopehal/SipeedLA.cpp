@@ -157,7 +157,11 @@ bool SipeedLA::AcquireData()
 	// Clean state
 	libusb_clear_halt(this->usbDev, 0x81);
 
-	std::vector<uint8_t> buf(64*1024);
+	// Incase we only use 4 or 2 channels we have 2x or 4x the number of samples per buffer
+	size_t nch = getChannelsUsed();
+	uint64_t mult = nch == 4 ? 2 : nch == 2 ? 4 : 1;
+	std::vector<uint8_t> buf(this->m_sampleDepth / mult);
+
 	uint8_t cmd[4] = {static_cast<uint8_t>(mhz), static_cast<uint8_t>(mhz >> 8), nChannels, 0};
 	if(libusb_control_transfer(this->usbDev,
 				static_cast<int>(LIBUSB_REQUEST_TYPE_VENDOR) | static_cast<int>(LIBUSB_ENDPOINT_OUT), 0xB1, 0, 0, cmd, 4, 500) != 4) {
@@ -237,6 +241,7 @@ void SipeedLA::EnableChannel(size_t ch)
 	// Incase we have increased the number of channels, that it decreases the samplerate we need to clip our current value
 	if(nChanBefore != nChanAfter) {
 		this->SetSampleRate(this->GetSampleRatesNonInterleaved().back());
+		this->SetSampleDepth(this->GetSampleDepthsNonInterleaved().back());
 	}
 }
 
@@ -287,6 +292,20 @@ std::vector<uint64_t> SipeedLA::GetSampleRatesNonInterleaved()
 		}
 	}
 	return rates;
+}
+
+std::vector<uint64_t> SipeedLA::GetSampleDepthsNonInterleaved()
+{
+	// Incase we only use 4 or 2 channels we have 2x or 4x the number of samples per buffer
+	size_t nch = getChannelsUsed();
+	uint64_t mult = nch == 4 ? 2 : nch == 2 ? 4 : 1;
+
+	std::vector<uint64_t> depths = {bufSize * mult};
+	// max is 8M
+	for(int i=0; i<8; i++) {
+		depths.push_back(depths.back() * 2);
+	}
+	return depths;
 }
 
 uint64_t SipeedLA::GetSampleRate()

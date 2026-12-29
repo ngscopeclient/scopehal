@@ -55,15 +55,15 @@ public:
 	virtual bool IsChannelEnabled(size_t ch) override;
 	virtual void EnableChannel(size_t i) override;
 	virtual void DisableChannel(size_t i) override;
-	virtual OscilloscopeChannel::CouplingType GetChannelCoupling(size_t ch) { return OscilloscopeChannel::CouplingType::COUPLE_SYNTHETIC; }
+	virtual OscilloscopeChannel::CouplingType GetChannelCoupling(size_t ch) { (void) ch; return OscilloscopeChannel::CouplingType::COUPLE_SYNTHETIC; }
 	virtual void SetChannelCoupling(size_t i, OscilloscopeChannel::CouplingType type) {(void) i; (void) type;}
 	virtual std::vector<OscilloscopeChannel::CouplingType> GetAvailableCouplings(size_t ch) { return {GetChannelCoupling(ch)}; }
-	virtual double GetChannelAttenuation(size_t ch) { return 1; }
+	virtual double GetChannelAttenuation(size_t ch) { (void) ch; return 1; }
 	virtual void SetChannelAttenuation(size_t ch, double atten) {(void) ch; (void) atten;}
-	virtual unsigned int GetChannelBandwidthLimit(size_t ch) { return 0; }
-	virtual void SetChannelBandwidthLimit(size_t i, unsigned int limit_mhz) {}
+	virtual unsigned int GetChannelBandwidthLimit(size_t ch) { (void) ch; return 0; }
+	virtual void SetChannelBandwidthLimit(size_t i, unsigned int limit_mhz) {(void) i; (void) limit_mhz; }
 	virtual OscilloscopeChannel* GetExternalTrigger() { return nullptr; }
-	virtual float GetChannelVoltageRange(size_t i, size_t stream) { return 1; }
+	virtual float GetChannelVoltageRange(size_t i, size_t stream) { (void) i; (void) stream; return 1; }
 	virtual void SetChannelVoltageRange(size_t i, size_t stream, float range) {(void) i; (void) stream; (void) range;}
 	virtual float GetChannelOffset(size_t ch, size_t stream) { (void) ch; (void) stream; return 0; }
 	virtual void SetChannelOffset(size_t ch, size_t stream, float offset) {(void) ch; (void) stream, (void) offset; }
@@ -77,9 +77,9 @@ public:
 	virtual bool IsTriggerArmed();
 	virtual uint64_t GetSampleRate() override;
 	virtual std::vector<uint64_t> GetSampleRatesNonInterleaved() override;
-	virtual std::vector<uint64_t> GetSampleDepthsNonInterleaved() override { return std::vector<uint64_t>(); }
-	virtual void SetSampleDepth(uint64_t s) override { /* TODO: Implement */ }
-	virtual uint64_t GetSampleDepth() override { return 0; }
+	virtual std::vector<uint64_t> GetSampleDepthsNonInterleaved() override;
+	virtual void SetSampleDepth(uint64_t s) override { this->m_sampleDepth = s; }
+	virtual uint64_t GetSampleDepth() override { return m_sampleDepth; }
 	virtual void SetSampleRate(uint64_t) override;
 	virtual void SetTriggerOffset(int64_t x) override { (void) x;}
 	virtual int64_t GetTriggerOffset() override { return 0; }
@@ -89,7 +89,7 @@ public:
 	virtual std::vector<uint64_t> GetSampleRatesInterleaved() override { return this->GetSampleRatesNonInterleaved(); }
 	virtual bool IsInterleaving() override { return false; }
 	virtual bool SetInterleaving(bool) override { return false; }
-	virtual std::set< InterleaveConflict > GetInterleaveConflicts() { return std::set<InterleaveConflict>(); }
+	virtual std::set<InterleaveConflict> GetInterleaveConflicts() { return std::set<InterleaveConflict>(); }
 	virtual std::vector<uint64_t> GetSampleDepthsInterleaved() override { return this->GetSampleDepthsNonInterleaved(); }
 
 	static std::string GetDriverNameInternal();
@@ -101,7 +101,9 @@ public:
 	}
 	OSCILLOSCOPE_INITPROC(SipeedLA)
 private:
+	static constexpr size_t bufSize = 32768;
 	uint64_t m_sampleRateMhz = 40;
+	uint64_t m_sampleDepth = bufSize;
 	size_t getChannelsUsed();
 	std::bitset<8> m_channelsEnabled{0xFF};
 
