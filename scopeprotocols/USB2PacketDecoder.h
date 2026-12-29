@@ -112,7 +112,8 @@ public:
 
 	static std::string GetProtocolName();
 
-	virtual std::vector<std::string> GetHeaders() override;
+	virtual const std::vector<std::string>& GetHeaders() override
+	{ return m_myHeaders; }
 	virtual bool GetShowDataColumn() override;
 
 	PROTOCOL_DECODER_INITPROC(USB2PacketDecoder)
@@ -125,6 +126,8 @@ protected:
 
 	bool VerifyCRC5(uint8_t* data);
 	uint16_t CalculateCRC16(const std::vector<uint8_t>& data);
+private:
+	std::vector<std::string> m_myHeaders = {"Type", "Device", "Endpoint", "Length", "Details"};
 };
 
 #endif

@@ -84,13 +84,16 @@ public:
 	Ethernet1000BaseXRawDecoder(const std::string& color);
 	virtual ~Ethernet1000BaseXRawDecoder();
 
-	virtual std::vector<std::string> GetHeaders() override;
+	virtual const std::vector<std::string>& GetHeaders() override
+	{ return m_myHeaders; }
 
 	virtual void Refresh(vk::raii::CommandBuffer& cmdBuf, std::shared_ptr<QueueHandle> queue) override;
 
 	static std::string GetProtocolName();
 
 	PROTOCOL_DECODER_INITPROC(Ethernet1000BaseXRawDecoder)
+private:
+	std::vector<std::string> m_myHeaders;
 };
 
 #endif

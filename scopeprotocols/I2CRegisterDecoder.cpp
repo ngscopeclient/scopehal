@@ -55,15 +55,6 @@ I2CRegisterDecoder::I2CRegisterDecoder(const string& color)
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Accessors
 
-vector<string> I2CRegisterDecoder::GetHeaders()
-{
-	vector<string> ret;
-	ret.push_back("Type");
-	ret.push_back("Address");
-	ret.push_back("Len");
-	return ret;
-}
-
 string I2CRegisterDecoder::GetProtocolName()
 {
 	return "I2C Register";

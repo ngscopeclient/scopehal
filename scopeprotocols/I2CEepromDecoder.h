@@ -95,7 +95,7 @@ public:
 
 	static std::string GetProtocolName();
 
-	virtual std::vector<std::string> GetHeaders() override;
+	virtual const std::vector<std::string>& GetHeaders() override;
 
 	virtual bool CanMerge(Packet* first, Packet* cur, Packet* next) override;
 	virtual Packet* CreateMergedHeader(Packet* pack, size_t i) override;
@@ -106,6 +106,7 @@ protected:
 	FilterParameter& m_memtype;
 	FilterParameter& m_baseaddr;
 	FilterParameter& m_addrpin;
+	std::vector<std::string> m_myHeaders = {"Type", "Address", "Len"};
 };
 
 #endif

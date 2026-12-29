@@ -47,12 +47,14 @@ public:
 
 	static std::string GetProtocolName();
 
-	std::vector<std::string> GetHeaders() override;
+	const std::vector<std::string>& GetHeaders() override
+	{ return m_myHeaders; }
 
 	PROTOCOL_DECODER_INITPROC(CANDecoder)
 
 protected:
 	FilterParameter& m_baudrate;
+	const std::vector<std::string> m_myHeaders {"ID", "Mode", "Format", "Type", "Ack", "Len"};
 };
 
 #endif

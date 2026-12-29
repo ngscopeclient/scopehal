@@ -300,16 +300,6 @@ string SDDataWaveform::GetText(size_t i)
 	}
 }
 
-vector<string> SDDataDecoder::GetHeaders()
-{
-	vector<string> ret;
-	ret.push_back("Type");
-	ret.push_back("Code");
-	ret.push_back("Command");
-	ret.push_back("Info");
-	return ret;
-}
-
 Packet* SDDataDecoder::FindCommandBusPacket(SDCmdDecoder* decode, int64_t timestamp)
 {
 	//TODO: more efficient than linear search

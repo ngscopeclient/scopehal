@@ -95,15 +95,6 @@ string JtagDecoder::GetProtocolName()
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Actual decoder logic
 
-vector<string> JtagDecoder::GetHeaders()
-{
-	vector<string> ret;
-	ret.push_back("Operation");
-	ret.push_back("IR");
-	ret.push_back("Bits");
-	return ret;
-}
-
 void JtagDecoder::Refresh(
 	[[maybe_unused]] vk::raii::CommandBuffer& cmdBuf,
 	[[maybe_unused]] shared_ptr<QueueHandle> queue)

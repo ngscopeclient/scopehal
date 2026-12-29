@@ -205,7 +205,8 @@ public:
 
 	virtual void Refresh(vk::raii::CommandBuffer& cmdBuf, std::shared_ptr<QueueHandle> queue) override;
 
-	std::vector<std::string> GetHeaders() override;
+	const std::vector<std::string>& GetHeaders() override
+	{ return m_myHeaders; }
 
 	static std::string GetProtocolName();
 
@@ -225,6 +226,8 @@ protected:
 	};
 
 	FilterParameter& m_busWidth;
+private:
+	std::vector<std::string> m_myHeaders = {"Command", "Address", "Len", "Tag", "Info", "Response", "Status"};
 };
 
 #endif

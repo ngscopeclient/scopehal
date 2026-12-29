@@ -116,12 +116,9 @@ APBDecoder::APBDecoder(const string& color)
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Accessors
 
-vector<string> APBDecoder::GetHeaders()
+const vector<string>& APBDecoder::GetHeaders()
 {
-	vector<string> ret;
-	ret.push_back("Op");
-	ret.push_back("Address");
-	return ret;
+	return m_myHeaders;
 }
 
 string APBDecoder::GetProtocolName()

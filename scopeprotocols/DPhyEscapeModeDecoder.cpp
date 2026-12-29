@@ -54,13 +54,6 @@ string DPhyEscapeModeDecoder::GetProtocolName()
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Actual decoder logic
 
-vector<string> DPhyEscapeModeDecoder::GetHeaders()
-{
-	vector<string> ret;
-	ret.push_back("Operation");
-	return ret;
-}
-
 void DPhyEscapeModeDecoder::Refresh(
 	[[maybe_unused]] vk::raii::CommandBuffer& cmdBuf,
 	[[maybe_unused]] shared_ptr<QueueHandle> queue)

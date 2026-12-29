@@ -50,18 +50,6 @@ string CANAnalyzerFilter::GetProtocolName()
 	return "CAN Analyzer";
 }
 
-vector<string> CANAnalyzerFilter::GetHeaders()
-{
-	vector<string> ret;
-	ret.push_back("ID");
-	ret.push_back("Mode");
-	ret.push_back("Format");
-	ret.push_back("Type");
-	ret.push_back("Ack");
-	ret.push_back("Len");
-	return ret;
-}
-
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Actual decoder logic
 

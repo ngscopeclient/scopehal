@@ -96,7 +96,7 @@ public:
 	EthernetProtocolDecoder(const std::string& color);
 	virtual ~EthernetProtocolDecoder();
 
-	virtual std::vector<std::string> GetHeaders() override;
+	virtual const std::vector<std::string>& GetHeaders() override;
 
 	virtual std::string GetDecodedField(Packet* pack, size_t i) override;
 

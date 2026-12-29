@@ -132,11 +132,14 @@ public:
 
 	static std::string GetProtocolName();
 
-	virtual std::vector<std::string> GetHeaders() override;
+	virtual const std::vector<std::string>& GetHeaders() override
+	{ return m_myHeaders; }
 
 	PROTOCOL_DECODER_INITPROC(PCIeTransportDecoder)
 
 	static std::string FormatID(uint16_t id);
+private:
+	std::vector<std::string> m_myHeaders = {"Seq", "TC", "Type", "Addr", "Flags", "Requester", "Completer", "Tag", "First", "Last", "Status", "Count", "Length"};
 };
 
 #endif

@@ -132,7 +132,8 @@ public:
 
 	virtual void Refresh(vk::raii::CommandBuffer& cmdBuf, std::shared_ptr<QueueHandle> queue) override;
 
-	std::vector<std::string> GetHeaders() override;
+	const std::vector<std::string>& GetHeaders() override
+	{ return m_myHeaders; }
 
 	static std::string GetProtocolName();
 
@@ -163,6 +164,8 @@ protected:
 
 	std::string m_cachedfname;
 	FILE* m_fpOut;
+private:
+	std::vector<std::string> m_myHeaders = {"Op", "Address", "Info", "Len"};
 };
 
 #endif

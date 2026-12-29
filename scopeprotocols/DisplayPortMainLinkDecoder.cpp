@@ -71,13 +71,6 @@ string DisplayPortMainLinkDecoder::GetProtocolName()
 	return "DisplayPort - Main Link";
 }
 
-vector<string> DisplayPortMainLinkDecoder::GetHeaders()
-{
-	vector<string> ret;
-	ret.push_back("Pixels");
-	return ret;
-}
-
 bool DisplayPortMainLinkDecoder::GetShowImageColumn()
 {
 	return true;

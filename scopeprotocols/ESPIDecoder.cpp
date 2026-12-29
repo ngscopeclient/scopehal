@@ -64,19 +64,6 @@ string ESPIDecoder::GetProtocolName()
 	return "Intel eSPI";
 }
 
-vector<string> ESPIDecoder::GetHeaders()
-{
-	vector<string> ret;
-	ret.push_back("Command");
-	ret.push_back("Address");
-	ret.push_back("Len");
-	ret.push_back("Tag");
-	ret.push_back("Info");
-	ret.push_back("Response");
-	ret.push_back("Status");
-	return ret;
-}
-
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Actual decoder logic
 

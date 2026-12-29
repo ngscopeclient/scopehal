@@ -83,13 +83,9 @@ I2CEepromDecoder::I2CEepromDecoder(const string& color)
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Accessors
 
-vector<string> I2CEepromDecoder::GetHeaders()
+const vector<string>& I2CEepromDecoder::GetHeaders()
 {
-	vector<string> ret;
-	ret.push_back("Type");
-	ret.push_back("Address");
-	ret.push_back("Len");
-	return ret;
+	return m_myHeaders;
 }
 
 string I2CEepromDecoder::GetProtocolName()

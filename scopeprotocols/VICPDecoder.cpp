@@ -56,17 +56,6 @@ string VICPDecoder::GetProtocolName()
 	return "VICP";
 }
 
-vector<string> VICPDecoder::GetHeaders()
-{
-	vector<string> ret;
-	ret.push_back("Op");
-	ret.push_back("Direction");
-	ret.push_back("Sequence");
-	ret.push_back("Length");
-	ret.push_back("Data");
-	return ret;
-}
-
 bool VICPDecoder::GetShowDataColumn()
 {
 	return false;

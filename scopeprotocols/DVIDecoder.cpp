@@ -65,14 +65,6 @@ string DVIDecoder::GetProtocolName()
 	return "DVI";
 }
 
-vector<string> DVIDecoder::GetHeaders()
-{
-	vector<string> ret;
-	ret.push_back("Type");
-	ret.push_back("Width");
-	return ret;
-}
-
 bool DVIDecoder::GetShowImageColumn()
 {
 	return true;

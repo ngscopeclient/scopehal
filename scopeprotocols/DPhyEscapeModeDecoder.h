@@ -75,13 +75,16 @@ class DPhyEscapeModeDecoder : public PacketDecoder
 public:
 	DPhyEscapeModeDecoder(const std::string& color);
 
-	std::vector<std::string> GetHeaders() override;
+	const std::vector<std::string>& GetHeaders() override
+	{ return m_myHeaders; }
 
 	virtual void Refresh(vk::raii::CommandBuffer& cmdBuf, std::shared_ptr<QueueHandle> queue) override;
 
 	static std::string GetProtocolName();
 
 	PROTOCOL_DECODER_INITPROC(DPhyEscapeModeDecoder)
+private:
+	std::vector<std::string> m_myHeaders = {"Operation"};
 };
 
 #endif

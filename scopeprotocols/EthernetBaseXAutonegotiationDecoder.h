@@ -78,11 +78,13 @@ public:
 
 	static std::string GetProtocolName();
 
-	virtual std::vector<std::string> GetHeaders() override;
+	virtual const std::vector<std::string>& GetHeaders() override;
 	virtual bool CanMerge(Packet* first, Packet* cur, Packet* next) override;
 	virtual Packet* CreateMergedHeader(Packet* pack, size_t i) override;
 
 	PROTOCOL_DECODER_INITPROC(EthernetBaseXAutonegotiationDecoder)
+private:
+	std::vector<std::string> m_myHeaders = {"Type", "Ack", "T", "Ack2", "NP", "Info"};
 };
 
 #endif

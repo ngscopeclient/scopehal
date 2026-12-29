@@ -131,7 +131,8 @@ public:
 
 	virtual void Refresh(vk::raii::CommandBuffer& cmdBuf, std::shared_ptr<QueueHandle> queue) override;
 
-	virtual std::vector<std::string> GetHeaders() override;
+	virtual const std::vector<std::string>& GetHeaders() override
+	{ return m_myHeaders; }
 	virtual bool GetShowDataColumn() override;
 
 	static std::string GetProtocolName();
@@ -140,6 +141,8 @@ public:
 	virtual Packet* CreateMergedHeader(Packet* pack, size_t i) override;
 
 	PROTOCOL_DECODER_INITPROC(PCIeLinkTrainingDecoder)
+private:
+	std::vector<std::string> m_myHeaders = {"Type", "Link", "Lane", "Num FTS", "Rates", "Flags"};
 };
 
 #endif

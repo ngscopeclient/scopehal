@@ -111,11 +111,13 @@ public:
 
 	static std::string GetProtocolName();
 
-	virtual std::vector<std::string> GetHeaders() override;
+	virtual const std::vector<std::string>& GetHeaders() override
+	{ return m_myHeaders; }
 
 	PROTOCOL_DECODER_INITPROC(JtagDecoder)
 
 protected:
+	std::vector<std::string> m_myHeaders = {"Operation", "IR", "Bits"};
 };
 
 #endif

@@ -66,18 +66,6 @@ string PCIeLinkTrainingDecoder::GetProtocolName()
 	return "PCIe Link Training";
 }
 
-vector<string> PCIeLinkTrainingDecoder::GetHeaders()
-{
-	vector<string> ret;
-	ret.push_back("Type");
-	ret.push_back("Link");
-	ret.push_back("Lane");
-	ret.push_back("Num FTS");
-	ret.push_back("Rates");
-	ret.push_back("Flags");
-	return ret;
-}
-
 bool PCIeLinkTrainingDecoder::GetShowDataColumn()
 {
 	return false;

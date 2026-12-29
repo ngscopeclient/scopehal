@@ -57,14 +57,6 @@ string DSIFrameDecoder::GetProtocolName()
 	return "MIPI DSI Frame";
 }
 
-vector<string> DSIFrameDecoder::GetHeaders()
-{
-	vector<string> ret;
-	ret.push_back("Width");
-	ret.push_back("Checksum");
-	return ret;
-}
-
 bool DSIFrameDecoder::GetShowImageColumn()
 {
 	return true;
