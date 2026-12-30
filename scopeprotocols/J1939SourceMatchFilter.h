@@ -44,7 +44,8 @@ public:
 
 	virtual void Refresh(vk::raii::CommandBuffer& cmdBuf, std::shared_ptr<QueueHandle> queue) override;
 
-	std::vector<std::string> GetHeaders() override;
+	virtual const std::vector<std::string>& GetHeaders() override
+	{ return m_myHeaders; }
 
 	static std::string GetProtocolName();
 
@@ -52,6 +53,8 @@ public:
 
 protected:
 	std::string m_sourceAddr;
+private:
+	std::vector<std::string> m_myHeaders = {"Type", "Priority", "PGN", "EDP", "DP", "Format", "Group ext", "Dest", "Source", "Length"};
 };
 
 #endif

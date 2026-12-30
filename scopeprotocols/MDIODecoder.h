@@ -97,7 +97,8 @@ public:
 		PHY_TYPE_VSC8512
 	};
 
-	virtual std::vector<std::string> GetHeaders() override;
+	virtual const std::vector<std::string>& GetHeaders() override
+	{ return m_myHeaders; }
 
 	virtual bool CanMerge(Packet* first, Packet* cur, Packet* next) override;
 	virtual Packet* CreateMergedHeader(Packet* pack, size_t i) override;
@@ -115,6 +116,8 @@ protected:
 	std::string DecodeANPartnerAbility(uint16_t value);
 	std::string Decode1000BaseTControl(uint16_t value);
 	std::string Decode1000BaseTStatus(uint16_t value);
+private:
+	std::vector<std::string> m_myHeaders = {"Clause", "Op", "PHY", "Reg", "Value", "Info"};
 };
 
 #endif

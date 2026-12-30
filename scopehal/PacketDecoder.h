@@ -93,7 +93,7 @@ public:
 	const std::vector<Packet*>& GetPackets()
 	{ return m_packets; }
 
-	virtual std::vector<std::string> GetHeaders() =0;
+	virtual const std::vector<std::string>& GetHeaders() =0;
 
 	virtual bool GetShowDataColumn();
 	virtual bool GetShowImageColumn();

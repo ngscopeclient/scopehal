@@ -123,7 +123,8 @@ public:
 
 	static std::string GetProtocolName();
 
-	virtual std::vector<std::string> GetHeaders() override;
+	virtual const std::vector<std::string>& GetHeaders() override
+	{ return m_myHeaders; }
 
 	enum FramingMode
 	{
@@ -138,6 +139,8 @@ protected:
 	uint32_t CalculateTlpCRC(Packet* pack);
 
 	FilterParameter& m_framingMode;
+private:
+	std::vector<std::string> m_myHeaders = {"Type", "VC", "Seq", "HdrFC", "DataFC", "Length"};
 };
 
 #endif

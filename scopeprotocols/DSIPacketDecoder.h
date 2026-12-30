@@ -87,7 +87,8 @@ public:
 
 	static std::string GetProtocolName();
 
-	std::vector<std::string> GetHeaders() override;
+	const std::vector<std::string>& GetHeaders() override
+	{ return m_myHeaders; }
 
 	virtual Packet* CreateMergedHeader(Packet* pack, size_t i) override;
 	virtual bool CanMerge(Packet* first, Packet* cur, Packet* next) override;
@@ -132,6 +133,8 @@ protected:
 
 public:
 	PROTOCOL_DECODER_INITPROC(DSIPacketDecoder)
+private:
+	std::vector<std::string> m_myHeaders = {"VC", "Type", "Length"};
 };
 
 #endif

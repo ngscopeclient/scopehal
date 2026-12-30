@@ -59,14 +59,6 @@ UARTDecoder::~UARTDecoder()
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Factory methods
 
-vector<string> UARTDecoder::GetHeaders()
-{
-	vector<string> ret;
-	ret.push_back("Length");
-	ret.push_back("ASCII");
-	return ret;
-}
-
 string UARTDecoder::GetProtocolName()
 {
 	return "UART";

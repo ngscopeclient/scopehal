@@ -64,7 +64,7 @@ EthernetProtocolDecoder::~EthernetProtocolDecoder()
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Accessors
 
-vector<string> EthernetProtocolDecoder::GetHeaders()
+const vector<string>& EthernetProtocolDecoder::GetHeaders()
 {
 	return m_headers;
 }

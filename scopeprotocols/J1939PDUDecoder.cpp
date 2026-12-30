@@ -45,20 +45,9 @@ J1939PDUDecoder::J1939PDUDecoder(const string& color)
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Factory methods
 
-vector<string> J1939PDUDecoder::GetHeaders()
+const vector<string>& J1939PDUDecoder::GetHeaders()
 {
-	vector<string> ret;
-	ret.push_back("Type");
-	ret.push_back("Priority");
-	ret.push_back("PGN");
-	ret.push_back("EDP");
-	ret.push_back("DP");
-	ret.push_back("Format");
-	ret.push_back("Group ext");
-	ret.push_back("Dest");
-	ret.push_back("Source");
-	ret.push_back("Length");
-	return ret;
+	return m_myHeaders;
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////

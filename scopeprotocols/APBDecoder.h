@@ -78,11 +78,12 @@ public:
 
 	static std::string GetProtocolName();
 
-	std::vector<std::string> GetHeaders() override;
+	const std::vector<std::string>& GetHeaders() override;
 
 	PROTOCOL_DECODER_INITPROC(APBDecoder)
 
 protected:
+	std::vector<std::string> m_myHeaders = {"Op", "Address"};
 };
 
 #endif

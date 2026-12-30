@@ -619,18 +619,6 @@ string EthernetAutonegotiationPageWaveform::GetText(size_t i)
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Packet decoding
 
-vector<string> EthernetAutonegotiationPageDecoder::GetHeaders()
-{
-	vector<string> ret;
-	ret.push_back("Type");
-	ret.push_back("Ack");
-	ret.push_back("T");
-	ret.push_back("Ack2");
-	ret.push_back("NP");
-	ret.push_back("Info");
-	return ret;
-}
-
 bool EthernetAutonegotiationPageDecoder::CanMerge(Packet* first, Packet* /*cur*/, Packet* next)
 {
 	//Merge base page with subsequent base pages (and their acks)

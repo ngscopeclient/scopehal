@@ -76,16 +76,6 @@ string SPIFlashDecoder::GetProtocolName()
 	return "SPI Flash";
 }
 
-vector<string> SPIFlashDecoder::GetHeaders()
-{
-	vector<string> ret;
-	ret.push_back("Op");
-	ret.push_back("Address");
-	ret.push_back("Info");
-	ret.push_back("Len");
-	return ret;
-}
-
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Actual decoder logic
 

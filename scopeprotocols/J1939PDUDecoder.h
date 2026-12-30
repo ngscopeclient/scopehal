@@ -82,11 +82,13 @@ public:
 
 	virtual void Refresh(vk::raii::CommandBuffer& cmdBuf, std::shared_ptr<QueueHandle> queue) override;
 
-	std::vector<std::string> GetHeaders() override;
+	const std::vector<std::string>& GetHeaders() override;
 
 	static std::string GetProtocolName();
 
-	PROTOCOL_DECODER_INITPROC(J1939PDUDecoder)
+	PROTOCOL_DECODER_INITPROC(J1939PDUDecoder);
+private:
+	std::vector<std::string> m_myHeaders = {"Type", "Priority", "PGN", "EDP", "DP", "Format", "Group ext", "Dest", "Source", "Length"};
 };
 
 #endif

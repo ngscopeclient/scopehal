@@ -40,7 +40,8 @@ class PcapngImportFilter : public PacketDecoder
 public:
 	PcapngImportFilter(const std::string& color);
 
-	std::vector<std::string> GetHeaders() override;
+	virtual const std::vector<std::string>& GetHeaders() override
+	{ return m_myHeaders; }
 	virtual void SetDefaultName() override;
 	virtual void Refresh(vk::raii::CommandBuffer& cmdBuf, std::shared_ptr<QueueHandle> queue) override;
 
@@ -73,6 +74,10 @@ protected:
 	} m_linkType;
 
 	int64_t m_timestampScale;
+private:
+	// For now assume canbus import
+	// TODO: update based on link layer of currently loaded file
+	std::vector<std::string> m_myHeaders = {"ID", "Mode", "Format", "Type", "Ack", "Len"};
 };
 
 #endif

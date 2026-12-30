@@ -74,17 +74,6 @@ string DPAuxChannelDecoder::GetProtocolName()
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Actual decoder logic
 
-vector<string> DPAuxChannelDecoder::GetHeaders()
-{
-	vector<string> ret;
-	ret.push_back("Type");
-	ret.push_back("Address");
-	ret.push_back("I2C Reg");
-	ret.push_back("Length");
-	ret.push_back("Info");
-	return ret;
-}
-
 void DPAuxChannelDecoder::Refresh(
 	[[maybe_unused]] vk::raii::CommandBuffer& cmdBuf,
 	[[maybe_unused]] shared_ptr<QueueHandle> queue)

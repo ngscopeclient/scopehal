@@ -203,8 +203,3 @@ string Ethernet1000BaseXRawWaveform::GetText(size_t i)
 	}
 }
 
-vector<string> Ethernet1000BaseXRawDecoder::GetHeaders()
-{
-	vector<string> ret;
-	return ret;
-}

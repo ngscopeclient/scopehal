@@ -93,13 +93,16 @@ public:
 
 	static std::string GetProtocolName();
 
-	std::vector<std::string> GetHeaders() override;
+	const std::vector<std::string>& GetHeaders() override
+	{ return m_myHeaders; }
 
 	PROTOCOL_DECODER_INITPROC(I2CRegisterDecoder)
 
 protected:
 	FilterParameter& m_addrbytes;
 	FilterParameter& m_baseaddr;
+private:
+	std::vector<std::string> m_myHeaders = {"Type", "Address", "Len"};
 };
 
 #endif

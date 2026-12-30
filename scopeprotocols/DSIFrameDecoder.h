@@ -90,9 +90,12 @@ public:
 
 	virtual bool GetShowImageColumn() override;
 
-	virtual std::vector<std::string> GetHeaders() override;
+	virtual const std::vector<std::string>& GetHeaders() override
+	{ return m_myHeaders; }
 
 	PROTOCOL_DECODER_INITPROC(DSIFrameDecoder)
+private:
+	std::vector<std::string> m_myHeaders {"Width", "Checksum"};
 };
 
 #endif

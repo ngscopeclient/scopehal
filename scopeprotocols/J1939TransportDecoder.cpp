@@ -42,27 +42,6 @@ J1939TransportDecoder::J1939TransportDecoder(const string& color)
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// Factory methods
-
-vector<string> J1939TransportDecoder::GetHeaders()
-{
-	vector<string> ret;
-	ret.push_back("Type");
-	ret.push_back("Priority");
-	ret.push_back("PGN");
-	ret.push_back("PGN Name");
-	ret.push_back("EDP");
-	ret.push_back("DP");
-	ret.push_back("Format");
-	ret.push_back("Group ext");
-	ret.push_back("Dest");
-	ret.push_back("Source");
-	ret.push_back("Length");
-	ret.push_back("Info");
-	return ret;
-}
-
-////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Accessors
 
 string J1939TransportDecoder::GetProtocolName()

@@ -90,7 +90,8 @@ public:
 
 	virtual void Refresh(vk::raii::CommandBuffer& cmdBuf, std::shared_ptr<QueueHandle> queue) override;
 
-	std::vector<std::string> GetHeaders() override;
+	const std::vector<std::string>& GetHeaders() override
+	{ return m_myHeaders; }
 
 	static std::string GetProtocolName();
 	virtual bool GetShowDataColumn() override;
@@ -100,7 +101,8 @@ public:
 
 	PROTOCOL_DECODER_INITPROC(VICPDecoder)
 
-protected:
+private:
+	std::vector<std::string> m_myHeaders = {"Op", "Direction", "Sequence", "Length", "Data"};
 };
 
 #endif

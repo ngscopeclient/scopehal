@@ -54,17 +54,6 @@ string MilStd1553Decoder::GetProtocolName()
 	return "MIL-STD-1553";
 }
 
-vector<string> MilStd1553Decoder::GetHeaders()
-{
-	vector<string> ret;
-	ret.push_back("Direction");
-	ret.push_back("RT");
-	ret.push_back("SA");
-	ret.push_back("Status");
-	ret.push_back("Len");
-	return ret;
-}
-
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Actual decoder logic
 

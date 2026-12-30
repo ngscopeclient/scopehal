@@ -104,7 +104,8 @@ public:
 
 	virtual bool GetShowDataColumn() override;
 
-	std::vector<std::string> GetHeaders() override;
+	const std::vector<std::string>& GetHeaders() override
+	{ return m_myHeaders; }
 
 	virtual bool CanMerge(Packet* first, Packet* cur, Packet* next) override;
 	virtual Packet* CreateMergedHeader(Packet* pack, size_t i) override;
@@ -119,6 +120,8 @@ public:
 
 protected:
 	FilterParameter& m_cardtype;
+private:
+	std::vector<std::string> m_myHeaders = {"Type", "Code", "Command", "Info"};
 };
 
 #endif

@@ -85,7 +85,8 @@ public:
 
 	virtual void Refresh(vk::raii::CommandBuffer& cmdBuf, std::shared_ptr<QueueHandle> queue) override;
 
-	std::vector<std::string> GetHeaders() override;
+	const std::vector<std::string>& GetHeaders() override
+	{ return m_myHeaders; }
 
 	static std::string GetProtocolName();
 
@@ -93,6 +94,8 @@ public:
 
 protected:
 	template<class T, class U> void InnerLoop(T* sda, U* scl, I2CWaveform* cap);
+private:
+	std::vector<std::string> m_myHeaders {"Op", "Address", "Len"};
 };
 
 #endif

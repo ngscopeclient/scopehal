@@ -1291,17 +1291,6 @@ string SDCmdWaveform::GetText(size_t i)
 	return "";
 }
 
-vector<string> SDCmdDecoder::GetHeaders()
-{
-	vector<string> ret;
-	ret.push_back("Type");
-	ret.push_back("Code");
-	ret.push_back("Command");
-	ret.push_back("Info");
-	return ret;
-}
-
-
 bool SDCmdDecoder::CanMerge(Packet* first, Packet* cur, Packet* next)
 {
 	auto& firstcode = first->m_headers["Code"];

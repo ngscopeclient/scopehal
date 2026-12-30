@@ -56,17 +56,6 @@ bool USB2PacketDecoder::GetShowDataColumn()
 	return true;
 }
 
-vector<string> USB2PacketDecoder::GetHeaders()
-{
-	vector<string> ret;
-	ret.push_back("Type");
-	ret.push_back("Device");
-	ret.push_back("Endpoint");
-	ret.push_back("Length");
-	ret.push_back("Details");
-	return ret;
-}
-
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Actual decoder logic
 

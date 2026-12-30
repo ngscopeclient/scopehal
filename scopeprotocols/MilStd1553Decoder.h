@@ -110,9 +110,12 @@ public:
 
 	static std::string GetProtocolName();
 
-	std::vector<std::string> GetHeaders() override;
+	const std::vector<std::string>& GetHeaders() override
+	{ return m_myHeaders; }
 
 	PROTOCOL_DECODER_INITPROC(MilStd1553Decoder)
+private:
+	std::vector<std::string> m_myHeaders = {"Direction", "RT", "SA", "Status", "Len"};
 };
 
 #endif

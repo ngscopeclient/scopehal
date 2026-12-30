@@ -766,14 +766,3 @@ string PCIeDataLinkWaveform::GetText(size_t i)
 	}
 }
 
-vector<string> PCIeDataLinkDecoder::GetHeaders()
-{
-	vector<string> ret;
-	ret.push_back("Type");
-	ret.push_back("VC");
-	ret.push_back("Seq");
-	ret.push_back("HdrFC");
-	ret.push_back("DataFC");
-	ret.push_back("Length");
-	return ret;
-}

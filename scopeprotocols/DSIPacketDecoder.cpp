@@ -621,15 +621,6 @@ uint16_t DSIPacketDecoder::UpdateCRC(uint16_t crc, uint8_t data)
 	return crc;
 }
 
-vector<string> DSIPacketDecoder::GetHeaders()
-{
-	vector<string> ret;
-	ret.push_back("VC");
-	ret.push_back("Type");
-	ret.push_back("Length");
-	return ret;
-}
-
 bool DSIPacketDecoder::CanMerge(Packet* first, Packet* /*cur*/, Packet* next)
 {
 	//If packets are from different VCs we can't merge them

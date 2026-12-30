@@ -65,7 +65,8 @@ public:
 
 	static std::string GetProtocolName();
 
-	virtual std::vector<std::string> GetHeaders() override;
+	virtual const std::vector<std::string>& GetHeaders() override
+	{ return m_myHeaders; }
 
 	PROTOCOL_DECODER_INITPROC(UARTDecoder)
 
@@ -76,6 +77,8 @@ protected:
 	void FinishPacket(Packet* pack);
 
 	FilterParameter& m_baud;
+private:
+	std::vector<std::string> m_myHeaders = {"Length", "ASCII"};
 };
 
 #endif

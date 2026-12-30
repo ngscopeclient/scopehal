@@ -45,15 +45,6 @@ SWDMemAPDecoder::SWDMemAPDecoder(const string& color)
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Accessors
 
-vector<string> SWDMemAPDecoder::GetHeaders()
-{
-	vector<string> ret;
-	ret.push_back("Op");
-	ret.push_back("Address");
-	ret.push_back("Data");
-	return ret;
-}
-
 string SWDMemAPDecoder::GetProtocolName()
 {
 	return "SWD MEM-AP";

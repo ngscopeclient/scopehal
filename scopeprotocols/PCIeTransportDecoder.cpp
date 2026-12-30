@@ -1231,26 +1231,6 @@ string PCIeTransportWaveform::GetText(size_t i)
 	}
 }
 
-vector<string> PCIeTransportDecoder::GetHeaders()
-{
-	vector<string> ret;
-	ret.push_back("Seq");
-	ret.push_back("TC");
-	ret.push_back("Type");
-	ret.push_back("Addr");
-	ret.push_back("Flags");
-	ret.push_back("Requester");
-	ret.push_back("Completer");
-	ret.push_back("Tag");
-	ret.push_back("First");
-	ret.push_back("Last");
-	ret.push_back("Status");
-	ret.push_back("Count");
-
-	ret.push_back("Length");
-	return ret;
-}
-
 string PCIeTransportDecoder::FormatID(uint16_t id)
 {
 	char tmp[16];

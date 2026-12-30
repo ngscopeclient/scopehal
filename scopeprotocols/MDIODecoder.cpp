@@ -925,18 +925,6 @@ void MDIODecoder::Refresh(
 	cap->MarkModifiedFromCpu();
 }
 
-vector<string> MDIODecoder::GetHeaders()
-{
-	vector<string> ret;
-	ret.push_back("Clause");
-	ret.push_back("Op");
-	ret.push_back("PHY");
-	ret.push_back("Reg");
-	ret.push_back("Value");
-	ret.push_back("Info");
-	return ret;
-}
-
 std::string MDIOWaveform::GetColor(size_t i)
 {
 	const MDIOSymbol& s = m_samples[i];

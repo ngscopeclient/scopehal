@@ -58,15 +58,6 @@ string I2CDecoder::GetProtocolName()
 	return "I2C";
 }
 
-vector<string> I2CDecoder::GetHeaders()
-{
-	vector<string> ret;
-	ret.push_back("Op");
-	ret.push_back("Address");
-	ret.push_back("Len");
-	return ret;
-}
-
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Actual decoder logic
 

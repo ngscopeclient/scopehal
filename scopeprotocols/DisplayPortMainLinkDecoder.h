@@ -86,13 +86,16 @@ public:
 
 	static std::string GetProtocolName();
 	virtual bool GetShowImageColumn() override;
-	virtual std::vector<std::string> GetHeaders() override;
+	virtual const std::vector<std::string>& GetHeaders() override
+	{ return m_myHeaders; }
 
 	PROTOCOL_DECODER_INITPROC(DisplayPortMainLinkDecoder)
 
 protected:
 	uint8_t RunScrambler(uint16_t& state);
 	bool RunScramblerSingle(uint16_t& state);
+private:
+	std::vector<std::string> m_myHeaders = {"Pixels"};
 };
 
 #endif

@@ -91,7 +91,8 @@ public:
 
 	static std::string GetProtocolName();
 
-	virtual std::vector<std::string> GetHeaders() override;
+	virtual const std::vector<std::string>& GetHeaders() override
+	{ return m_myHeaders; }
 
 	virtual bool CanMerge(Packet* first, Packet* cur, Packet* next) override;
 	virtual Packet* CreateMergedHeader(Packet* pack, size_t i) override;
@@ -160,6 +161,8 @@ protected:
 	} m_dfpType;
 
 	int m_dcpdRevision;
+private:
+	std::vector<std::string> m_myHeaders = {"Type", "Address", "I2C Reg", "Length", "Info"};
 };
 
 #endif

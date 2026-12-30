@@ -77,11 +77,13 @@ public:
 
 	static std::string GetProtocolName();
 
-	std::vector<std::string> GetHeaders() override;
+	const std::vector<std::string>& GetHeaders() override
+	{ return m_myHeaders; }
 
 	PROTOCOL_DECODER_INITPROC(SWDMemAPDecoder)
 
-protected:
+private:
+	std::vector<std::string> m_myHeaders = {"Op", "Address", "Data"};
 };
 
 #endif

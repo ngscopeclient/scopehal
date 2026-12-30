@@ -281,12 +281,6 @@ void RGBLEDDecoder::Refresh(
 	cap->MarkModifiedFromCpu();
 }
 
-vector<string> RGBLEDDecoder::GetHeaders()
-{
-	vector<string> ret;
-	return ret;
-}
-
 bool RGBLEDDecoder::GetShowImageColumn()
 {
 	return true;
