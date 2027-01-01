@@ -169,12 +169,92 @@ void SipeedLA::DisableChannel(size_t ch)
 
 bool SipeedLA::AcquireData()
 {
+#pragma pack(push, 1)
+	struct
+	{
+		//Sequence nu,ber
+		uint32_t sequence;
+
+		//Number of channels in the current waveform. The data is bit-packed
+		uint16_t nChannels;
+		// Number of samples in the current waveform
+		uint64_t numBytes;
+
+		//Sample interval.
+		//May be different from m_srate if we changed the rate after the trigger was armed
+		int64_t fs_per_sample;
+
+	} wfmhdrs;
+#pragma pack(pop)
+	LogDebug("Trying to acquire\n");
+	//Read global waveform settings (independent of each channel)
+	if(!m_transport->ReadRawData(sizeof(wfmhdrs), reinterpret_cast<uint8_t*>(&wfmhdrs)))
+		return false;
+
+	ChannelsDownloadStarted();
+
+	//Acknowledge receipt of this waveform
+	m_lastSeq = wfmhdrs.sequence;
+	m_transport->SendRawData(4, reinterpret_cast<uint8_t*>(&m_lastSeq));
+
+	this->m_readBuffer.clear();
+	this->m_readBuffer.resize(wfmhdrs.numBytes);
+	if(!m_transport->ReadRawData(wfmhdrs.numBytes, this->m_readBuffer.data()))
+		return false;
+
+	SequenceSet s;
+	uint64_t nSamples = this->GetSampleDepth();
+
+	for(int ch=0; ch<wfmhdrs.nChannels; ch++) {
+		if(!this->IsChannelEnabled(ch))
+			continue;
+		auto cap = new UniformDigitalWaveform;
+		cap->m_timescale = FS_PER_SECOND / this->GetSampleRate();
+		cap->m_triggerPhase = 0;
+		cap->m_startTimestamp = time(nullptr);
+		cap->m_startFemtoseconds = 0;
+		cap->PrepareForCpuAccess();
+		cap->Reserve(nSamples * 8 / wfmhdrs.nChannels);
+
+		// Read data
+		for(uint64_t i=0; i<wfmhdrs.numBytes; i++) {
+			const uint8_t b = this->m_readBuffer[i];
+			if(wfmhdrs.nChannels == 8) {
+				cap->m_samples.push_back((b & (1 << ch)) != 0);
+			} else if (wfmhdrs.nChannels == 4) {
+				cap->m_samples.push_back((b & (1 << ch)) != 0);
+				cap->m_samples.push_back((b & (1 << (ch+4))) != 0);
+			} else {
+				cap->m_samples.push_back((b & (1 << ch)) != 0);
+				cap->m_samples.push_back((b & (1 << (ch+2))) != 0);
+				cap->m_samples.push_back((b & (1 << (ch+4))) != 0);
+				cap->m_samples.push_back((b & (1 << (ch+6))) != 0);
+			}
+		}
+
+		cap->MarkModifiedFromCpu();
+		s[GetOscilloscopeChannel(ch)] = cap;
+	}
+	m_pendingWaveformsMutex.lock();
+	this->m_pendingWaveforms.push_back(s);
+	m_pendingWaveformsMutex.unlock();
+	ChannelsDownloadFinished();
+
+	if(m_triggerOneShot)
+		m_triggerArmed = false;
+
 	return true;
 }
 
 Oscilloscope::TriggerMode SipeedLA::PollTrigger()
 {
-	return TRIGGER_MODE_STOP;
+	if(!IsTriggerArmed())
+		return TRIGGER_MODE_STOP;
+	if(dynamic_cast<SCPITwinLanTransport*>(m_transport)->GetSecondarySocket().GetRxBytesAvailable() > 0)
+	{
+		return TRIGGER_MODE_TRIGGERED;
+	}
+	return TRIGGER_MODE_RUN;
 }
 
 OscilloscopeChannel* SipeedLA::GetExternalTrigger()

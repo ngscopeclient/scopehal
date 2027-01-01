@@ -108,6 +108,8 @@ private:
 	RemoteValue<std::vector<uint64_t>> m_availRates;
 	RemoteValue<uint64_t> m_srate;
 	RemoteValue<uint64_t> m_sdepth;
+	uint32_t m_lastSeq;
+	std::vector<uint8_t> m_readBuffer;
 };
 
 #endif
