@@ -44,6 +44,8 @@ SipeedLA::SipeedLA(SCPITransport* transport)
 	: SCPIDevice(transport)
 	, SCPIInstrument(transport)
 	, RemoteBridgeOscilloscope(transport)
+	, m_srate(0, true)
+	, m_sdepth(0, true)
 {
 	m_availRates.dirty = true;
 	m_availDepths.dirty = true;
@@ -89,6 +91,7 @@ vector<uint64_t> SipeedLA::GetSampleRatesNonInterleaved()
 {
 	lock_guard<recursive_mutex> lock(m_cacheMutex);
 	if(this->m_availRates.dirty) {
+		LogDebug("Loading up new rates");
 		this->m_availRates.value.clear();
 		string resp = this->m_transport->SendCommandQueuedWithReply("RATES?");
 
@@ -104,17 +107,64 @@ vector<uint64_t> SipeedLA::GetSampleRatesNonInterleaved()
 	}
 	return m_availRates.value;
 }
+
+uint64_t SipeedLA::GetSampleRate()
+{
+	lock_guard<recursive_mutex> lock(m_cacheMutex);
+	if(this->m_srate.dirty)
+	{
+		LogDebug("Reloading sample rate");
+		string resp = this->m_transport->SendCommandQueuedWithReply("RATE?");
+		this->m_srate.value = stoull(resp);
+		this->m_srate.dirty = false;
+	}
+	return this->m_srate.value;
+}
+
+
+uint64_t SipeedLA::GetSampleDepth()
+{
+	lock_guard<recursive_mutex> lock(m_cacheMutex);
+	if(this->m_sdepth.dirty)
+	{
+		LogDebug("Reloading sample depth");
+		string resp = this->m_transport->SendCommandQueuedWithReply("DEPTH?");
+		this->m_sdepth.value = stoull(resp);
+		this->m_sdepth.dirty = false;
+	}
+	return this->m_sdepth.value;
+}
+
+void SipeedLA::SetSampleDepth(uint64_t x)
+{
+	RemoteBridgeOscilloscope::SetSampleDepth(x);
+	this->m_sdepth.dirty = true;
+}
+void SipeedLA::SetSampleRate(uint64_t x)
+{
+	RemoteBridgeOscilloscope::SetSampleRate(x);
+	this->m_srate.dirty = true;
+}
+
 void SipeedLA::EnableChannel(size_t ch)
 {
+	LogDebug("Enabling channels %zu\n", ch);
 	RemoteBridgeOscilloscope::EnableChannel(ch);
+	lock_guard<recursive_mutex> lock(m_cacheMutex);
 	this->m_availDepths.dirty = true;
 	this->m_availRates.dirty = true;
+	this->m_srate.dirty = true;
+	this->m_sdepth.dirty = true;
 }
 void SipeedLA::DisableChannel(size_t ch)
 {
+	LogDebug("Disabling channels %zu\n", ch);
 	RemoteBridgeOscilloscope::DisableChannel(ch);
+	lock_guard<recursive_mutex> lock(m_cacheMutex);
 	this->m_availDepths.dirty = true;
 	this->m_availRates.dirty = true;
+	this->m_srate.dirty = true;
+	this->m_sdepth.dirty = true;
 }
 
 bool SipeedLA::AcquireData()

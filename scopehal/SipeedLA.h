@@ -58,6 +58,10 @@ public:
 
 	virtual std::vector<uint64_t> GetSampleDepthsNonInterleaved() override;
 	virtual std::vector<uint64_t> GetSampleRatesNonInterleaved() override;
+	virtual uint64_t GetSampleRate() override;
+	virtual uint64_t GetSampleDepth() override;
+	virtual void SetSampleRate(uint64_t x) override;
+	virtual void SetSampleDepth(uint64_t x) override;
 
 	virtual void EnableChannel(size_t ch) override;
 	virtual void DisableChannel(size_t ch) override;
@@ -99,8 +103,11 @@ public:
 	static std::string GetDriverNameInternal()
 	{ return "sipeed_la"; }
 	OSCILLOSCOPE_INITPROC(SipeedLA);
+private:
 	RemoteValue<std::vector<uint64_t>> m_availDepths;
 	RemoteValue<std::vector<uint64_t>> m_availRates;
+	RemoteValue<uint64_t> m_srate;
+	RemoteValue<uint64_t> m_sdepth;
 };
 
 #endif
